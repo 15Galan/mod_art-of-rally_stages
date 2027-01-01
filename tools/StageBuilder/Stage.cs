@@ -23,6 +23,10 @@ namespace StageBuilder
         public Centerline Line;
         public MeshData Road;
         public readonly List<(MeshData Mesh, Vector3 Color)> Terrains = new List<(MeshData, Vector3)>();
+        /// <summary>Terreno en rejilla, si lo tiene: se comprueba que no tape la carretera.</summary>
+        public Relief Relief;
+        /// <summary>Lo que se pueden acercar dos partes de la carretera.</summary>
+        public float BranchGap = 60f;
 
         public float Kilometers => (Line.Length - 2 * GateAt) / 1000f;
 

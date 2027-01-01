@@ -27,6 +27,15 @@ namespace StageBuilder
             return Add(radius * MathF.Abs(angle), angle);
         }
 
+        /// <summary>Sigue una lista de giros, uno por paso, en radianes.</summary>
+        public Centerline Path(float heading, IEnumerable<float> turns)
+        {
+            Points.Add(Vector3.Zero);
+            Headings.Add(heading);
+            foreach (float turn in turns) Add(Step, turn);
+            return this;
+        }
+
         private Centerline Add(float length, float angle)
         {
             if (Points.Count == 0) { Points.Add(Vector3.Zero); Headings.Add(0f); }

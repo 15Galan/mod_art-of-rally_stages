@@ -122,10 +122,27 @@ Registros:
 
 ## Crear los ficheros de un tramo
 
-`tools/StageBuilder` escribe la carpeta de un tramo con las clases del propio juego: la ficha
-(`stage.json`), los datos (`data.fun`) y las mallas (`MeshBlob.fun`). Antes comprueba que se pueda
-correr. De momento solo genera tramos de prueba: uno suelto, o una localización, «dune», con el mismo
-trazado en tres ambientes. Si la carpeta ya existe, sobrescribe sus fichas:
+`tools/StageBuilder` convierte un GPX en la carpeta de un tramo, con las clases del propio juego: la
+ficha (`stage.json`), los datos (`data.fun`) y las mallas (`MeshBlob.fun`).
+
+```sh
+nix develop path:. -c dotnet run --project tools/StageBuilder -- \
+  gpx stages/malaga/ronda.gpx <carpeta del tramo> --surface tarmac_dry --author Galán
+```
+
+Sin argumentos explica todas las opciones: nombre, firme, ancho, usar solo un trozo del GPX…
+
+- Abre las curvas de menos de 14 m de radio y rebaja las rampas de más del 18 %, los límites medidos en
+  14 tramos del juego, y dice dónde. Conserva la forma del trazado, no sus coordenadas exactas.
+- Si algo no tiene arreglo, explica qué y no escribe nada. No admite carreteras que se crucen consigo
+  mismas, ni siquiera con un puente.
+- El GPX tiene que traer alturas; si no, `--flat` hace la carretera llana.
+- Si la carpeta ya tiene ficha, conserva lo que no se indique en la orden, también el ambiente y la
+  imagen.
+
+Los GPX de los tramos del mod están en `stages/<localización>/`. Para probar sin GPX hay un tramo suelto
+y una localización, «dune», con el mismo trazado en tres ambientes; estas órdenes sí sobrescriben la
+ficha:
 
 ```sh
 nix develop path:. -c dotnet run --project tools/StageBuilder -- test <carpeta del tramo>

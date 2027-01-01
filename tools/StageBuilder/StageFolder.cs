@@ -5,6 +5,7 @@ using System.Runtime.Serialization;
 using System.Runtime.Serialization.Formatters.Binary;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Data = SerializationHelper.CustomStageData;
 using UColor = UnityEngine.Color;
 using UQuaternion = UnityEngine.Quaternion;
@@ -20,13 +21,15 @@ namespace StageBuilder
     /// </summary>
     internal static class StageFolder
     {
+        private const string SheetName = "stage.json";
+
         public static readonly JsonSerializerOptions Json = new JsonSerializerOptions
         {
             WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
             DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
         };
 
-        public static void Write(Stage stage, string folder)
+        public static void Write(Stage stage, string folder, bool keepSheet = false)
         {
             Directory.CreateDirectory(folder);
             MeshData[] meshes = stage.Terrains.Select(t => t.Mesh).Prepend(stage.Road).ToArray();
@@ -76,11 +79,27 @@ namespace StageBuilder
 
             Save(Path.Combine(folder, "data.fun"), data);
             Save(Path.Combine(folder, "MeshBlob.fun"), blob);
-            File.WriteAllText(Path.Combine(folder, "stage.json"), JsonSerializer.Serialize(
-                new { name = stage.Name, description = stage.Description, author = stage.Author,
-                      length = Math.Round(stage.Kilometers, 1), surface = stage.Surface,
-                      ambience = stage.Ambience, ambienceByWeather = stage.AmbienceByWeather },
-                Json) + "\n");
+            var sheet = (JsonObject)JsonSerializer.SerializeToNode(new
+            {
+                name = stage.Name, description = stage.Description, author = stage.Author,
+                length = Math.Round(stage.Kilometers, 1), surface = stage.Surface,
+                ambience = stage.Ambience, ambienceByWeather = stage.AmbienceByWeather
+            }, Json);
+            if (keepSheet && ReadSheet(folder) is JsonObject old)
+            {
+                foreach (string key in sheet.Select(p => p.Key).ToArray()) old[key] = sheet[key].DeepClone();
+                sheet = old;
+            }
+            File.WriteAllText(Path.Combine(folder, SheetName), sheet.ToJsonString(Json) + "\n");
+        }
+
+        /// <summary>La ficha que ya hay en la carpeta, o null si no hay.</summary>
+        public static JsonObject ReadSheet(string folder)
+        {
+            string file = Path.Combine(folder, SheetName);
+            if (!File.Exists(file)) return null;
+            try { return JsonNode.Parse(File.ReadAllText(file)) as JsonObject ?? throw new JsonException("está vacía"); }
+            catch (JsonException ex) { throw new RouteException($"la ficha {file} no es válida: {ex.Message}"); }
         }
 
         /// <summary>Vuelve a leer la carpeta como lo hace el juego y devuelve sus mallas y vértices.</summary>
