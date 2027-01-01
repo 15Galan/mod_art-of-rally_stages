@@ -1,5 +1,8 @@
+using System;
+using System.IO;
 using BepInEx;
 using BepInEx.Logging;
+using HarmonyLib;
 
 namespace ArtOfRallyStages
 {
@@ -16,10 +19,26 @@ namespace ArtOfRallyStages
 
         internal static ManualLogSource Log;
 
+        /// <summary>Fuera de la carpeta del mod, para que reinstalarlo no borre los tramos del jugador.</summary>
+        private static string StagesFolder => Path.Combine(Paths.BepInExRootPath, "stages");
+
         private void Awake()
         {
             Log = Logger;
-            Logger.LogInfo($"Stages {Version} loaded.");
+            var harmony = new Harmony(Guid);
+            try
+            {
+                // Primero los parches: sin ellos, los tramos romperían los menús.
+                harmony.PatchAll(typeof(Plugin).Assembly);
+                var stages = StageLoader.ReadAll(StagesFolder);
+                StageLoader.Register(stages);
+                Logger.LogInfo($"Stages {Version} loaded: {stages.Count} stage(s).");
+            }
+            catch (Exception ex)
+            {
+                harmony.UnpatchSelf();
+                Logger.LogError($"Stages {Version} disabled; the game is unchanged. {ex}");
+            }
         }
     }
 }
