@@ -40,7 +40,7 @@ Aquí va lo que necesitas saber para trabajar como lo hacemos.
 
 ## Cómo funciona el juego por dentro
 
-Leído en su código descompilado, todavía sin probar con este mod; compruébalo en `decompiled/`
+Leído en su código descompilado; compruébalo en `decompiled/`
 antes de fiarte.
 
 - **Registro de tramos**: el juego ya no busca tramos en el disco (`CustomWorldSerializer.CollectMods`
