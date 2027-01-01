@@ -6,19 +6,43 @@ un plugin de [BepInEx 5](https://github.com/BepInEx/BepInEx).
 > **En desarrollo.** El mod ya carga tramos, pero todavía no trae ninguno ni hay versiones
 > publicadas.
 
-## Añadir tramos
+## Añadir localizaciones y tramos
 
-Cada tramo es una carpeta dentro de `BepInEx/stages`, en la carpeta del juego. Al arrancar, el mod
-busca ahí y los añade a un país nuevo, el último de la lista, en contrarreloj y en rally
-personalizado. Cada uno sale en los dos sentidos, y sus tiempos no se suben a las clasificaciones.
+Los tramos se agrupan en localizaciones, que salen en los menús como países, detrás de los del
+juego, en contrarreloj y en rally personalizado. Cada localización es una carpeta dentro de
+`BepInEx/stages`, en la carpeta del juego, y cada tramo, una carpeta dentro de la suya:
 
-| Fichero | Qué es |
-| --- | --- |
-| `stage.json` | La ficha del tramo |
-| `data.fun`, `MeshBlob.fun` | El tramo, en el formato del juego |
-| `.png` o `.jpg` | Su imagen en los menús, si la ficha la indica |
+```
+BepInEx/stages/
+├── malaga/
+│   ├── location.json
+│   ├── montes-de-malaga/
+│   │   ├── stage.json
+│   │   ├── data.fun
+│   │   └── MeshBlob.fun
+│   └── ronda/
+└── dune/
+    ├── location.json
+    └── arrakis/
+```
 
-La ficha:
+Los nombres de las carpetas dan igual, salvo por el orden: es el alfabético. Cada tramo sale en los
+dos sentidos, y sus tiempos no se suben a las clasificaciones.
+
+### La ficha de la localización: `location.json`
+
+```json
+{
+  "name": "Dune",
+  "weathers": ["morning", "afternoon", "sunset", "night"]
+}
+```
+
+- `name`: los menús lo muestran en minúsculas, como los países del juego.
+- `weathers` (opcional): los climas que admite, entre `morning`, `afternoon`, `sunset`, `rain`,
+  `night` y `fog`. Sin ella, todos.
+
+### La ficha del tramo: `stage.json`
 
 ```json
 {
@@ -31,11 +55,14 @@ La ficha:
 }
 ```
 
+- `name`: no se puede repetir, ni siquiera en otra localización.
 - `length`: kilómetros entre la salida y la meta.
 - `surface`: `gravel`, `dirt`, `snow`, `tarmac_dry` o `tarmac_wet`.
-- `description`, `author` e `image` son opcionales.
+- `description`, `author` e `image` (un `.png` o `.jpg` de la misma carpeta) son opcionales.
 
-Si un tramo no aparece, el motivo está en `BepInEx/LogOutput.log`.
+`data.fun` y `MeshBlob.fun` son el tramo, en el formato del juego.
+
+Si algo no aparece, el motivo está en `BepInEx/LogOutput.log`.
 
 ## Compilar desde el código
 

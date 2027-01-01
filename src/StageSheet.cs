@@ -1,6 +1,5 @@
 using System;
 using System.IO;
-using UnityEngine;
 using RoadSurface = SerializationHelper.CustomStageData.ROAD_SURFACE;
 
 namespace ArtOfRallyStages
@@ -28,12 +27,10 @@ namespace ArtOfRallyStages
         /// <summary>Lee y comprueba la ficha. Si algo está mal, la excepción dice qué.</summary>
         public static StageSheet Read(string folder)
         {
-            StageSheet sheet;
-            try { sheet = JsonUtility.FromJson<StageSheet>(File.ReadAllText(Path.Combine(folder, FileName))); }
-            catch (ArgumentException ex) { throw new InvalidDataException($"{FileName} is not valid JSON: {ex.Message}"); }
-            if (sheet == null) throw new InvalidDataException($"{FileName} is empty");
-
-            if (string.IsNullOrWhiteSpace(sheet.name)) throw new InvalidDataException($"{FileName} has no \"name\"");
+            var sheet = Sheet.Read<StageSheet>(folder, FileName);
+            sheet.name = Sheet.CleanName(sheet.name, FileName);
+            // El juego llama así a los inversos y, al buscar un tramo guardado, le quita el final al nombre.
+            if (sheet.name.Contains(" - r")) throw new InvalidDataException($"{FileName}: \"name\" cannot contain \" - r\"; the game uses it for reversed stages");
             if (!(sheet.length > 0f)) throw new InvalidDataException($"{FileName}: \"length\" must be the length in km");
             sheet.Surface = ParseSurface(sheet.surface);
             sheet.description = sheet.description ?? "";

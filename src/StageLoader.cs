@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 using Metadata = SerializationHelper.ModMetadata;
 
 namespace ArtOfRallyStages
 {
     /// <summary>
-    /// Busca las carpetas de los tramos y se las da al juego. El juego conserva su cargador de tramos
+    /// Busca las localizaciones y sus tramos y se los da al juego. El juego conserva su cargador de tramos
     /// propios (CustomWorldSerializer), pero ya no los busca en el disco: los toma de _availableMods.
     /// </summary>
     internal static class StageLoader
@@ -19,42 +20,46 @@ namespace ArtOfRallyStages
         /// <summary>El juego identifica los tramos por una huella de este largo.</summary>
         private const int HashLength = 35;
 
-        /// <summary>Lee todos los tramos de la carpeta. Los que tienen algún fallo se saltan.</summary>
-        public static List<Metadata> ReadAll(string root)
+        /// <summary>Lee todas las localizaciones. Las que tienen algún fallo, o sus tramos, se saltan.</summary>
+        public static List<StageLocation> ReadAll(string root)
         {
-            var stages = new List<Metadata>();
+            var locations = new List<StageLocation>();
+            var stageNames = new HashSet<string>();
             Directory.CreateDirectory(root);
+            ForEachFolder(root, "Location", folder =>
+            {
+                LocationSheet sheet = LocationSheet.Read(folder);
+                if (locations.Any(l => l.Name == sheet.name)) throw new InvalidDataException($"there is another location named '{sheet.name}'");
+                var stages = new List<Metadata>();
+                ForEachFolder(folder, "Stage", stageFolder =>
+                {
+                    Metadata stage = ReadStage(stageFolder);
+                    if (!stageNames.Add(stage._stageName)) throw new InvalidDataException($"there is another stage named '{stage._stageName}'");
+                    stages.Add(stage);
+                });
+                if (stages.Count == 0) throw new InvalidDataException("it has no stages");
+                locations.Add(new StageLocation(sheet.name, sheet.Weathers, stages));
+                Plugin.Log.LogInfo($"Location '{sheet.name}': {string.Join(", ", stages.Select(s => s._stageName).ToArray())}.");
+            });
+            return locations;
+        }
+
+        /// <summary>Recorre las subcarpetas por orden alfabético; si una falla, lo anota y sigue.</summary>
+        private static void ForEachFolder(string root, string what, Action<string> read)
+        {
             foreach (string folder in Directory.GetDirectories(root).OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
             {
-                string folderName = Path.GetFileName(folder);
-                try
-                {
-                    Metadata stage = Read(folder);
-                    Metadata twin = stages.Find(s => s._hash == stage._hash || s._stageName == stage._stageName);
-                    if (twin != null) throw new InvalidDataException($"same name or data as the stage in '{Path.GetFileName(twin._path)}'");
-                    stages.Add(stage);
-                    Plugin.Log.LogInfo($"Stage '{stage._stageName}' found in '{folderName}'.");
-                }
-                catch (Exception ex)
-                {
-                    Plugin.Log.LogError($"Stage in '{folderName}' skipped: {ex.Message}");
-                }
+                try { read(folder); }
+                catch (Exception ex) { Plugin.Log.LogError($"{what} in '{Path.GetFileName(folder)}' skipped: {ex.Message}"); }
             }
-            return stages;
         }
 
-        /// <summary>Se llama al arrancar: el juego lee la lista al crear sus países, ya en el menú.</summary>
-        public static void Register(List<Metadata> stages)
-        {
-            CustomWorldSerializer._availableMods = CustomWorldSerializer._availableMods.Concat(stages).ToArray();
-        }
-
-        private static Metadata Read(string folder)
+        private static Metadata ReadStage(string folder)
         {
             StageSheet sheet = StageSheet.Read(folder);
             return new Metadata
             {
-                _stageName = sheet.name.Trim().ToLowerInvariant(),   // como los del juego
+                _stageName = sheet.name,
                 _shortDescription = sheet.description,
                 _author = sheet.author,
                 _path = folder,
@@ -63,7 +68,7 @@ namespace ArtOfRallyStages
                 _roadSurfacePrimary = (int)sheet.Surface,
                 _roadSurfaceSecondary = -1,
                 _mapType = StageOnly,
-                _hash = Hash(Path.Combine(folder, "data.fun"), Path.Combine(folder, "MeshBlob.fun")),
+                _hash = Hash(sheet.name, Path.Combine(folder, "data.fun"), Path.Combine(folder, "MeshBlob.fun")),
                 _polaroidSprite = ReadImage(folder, sheet.image),
                 // Sin clasificaciones, el juego no sube los tiempos.
                 _isUsingLeaderboards = false,
@@ -71,13 +76,16 @@ namespace ArtOfRallyStages
             };
         }
 
-        /// <summary>Huella del contenido. De paso, comprueba que los ficheros existen y se pueden leer.</summary>
-        private static string Hash(params string[] files)
+        /// <summary>
+        /// Huella del nombre y del contenido: dos tramos nunca comparten la suya. De paso, comprueba que
+        /// los ficheros existen y se pueden leer.
+        /// </summary>
+        private static string Hash(string name, params string[] files)
         {
             using (var sha = SHA256.Create())
             {
-                byte[] hashes = files.SelectMany(f => sha.ComputeHash(File.ReadAllBytes(f))).ToArray();
-                return BitConverter.ToString(sha.ComputeHash(hashes)).Replace("-", "").ToLowerInvariant().Substring(0, HashLength);
+                byte[] parts = files.SelectMany(f => sha.ComputeHash(File.ReadAllBytes(f))).Concat(Encoding.UTF8.GetBytes(name)).ToArray();
+                return BitConverter.ToString(sha.ComputeHash(parts)).Replace("-", "").ToLowerInvariant().Substring(0, HashLength);
             }
         }
 
