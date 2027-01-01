@@ -1,0 +1,115 @@
+# Cómo contribuir
+
+Gracias por echar una mano. Este documento recoge cómo se trabaja en el repositorio: *issues*,
+ramas, commits y cómo probar los cambios en el juego. Son las mismas normas que en el
+[mod multijugador](https://github.com/15Galan/mod_art-of-rally_multiplayer).
+
+## Flujo de trabajo (GitFlow)
+
+- `master`: versiones publicadas, cada una con su etiqueta `vX.Y.Z` y su `.zip` en las versiones
+  de GitHub.
+- `dev`: integración del trabajo terminado y probado.
+- `feat/<número>-<funcionalidad>` y `fix/<número>-<problema>`: salen de `dev` y vuelven a `dev`.
+  - El número es el de su *issue* (ver [De la idea a `dev`](#de-la-idea-a-dev)).
+  - También `chore/`, `docs/`, `build/` o `refactor/` cuando no es ni lo uno ni lo otro.
+
+Nada se sube directamente a `dev` ni a `master`, salvo la base inicial del repositorio:
+
+- todo entra por *pull request* contra `dev`;
+- los cambios de otras personas los revisa y aprueba el dueño del repositorio;
+- y se une con un commit de *merge* (sin *squash* ni *rebase*), para que se vea qué commits trajo
+  cada rama.
+
+De `dev` a `master` solo se pasa al publicar una versión.
+
+Una rama de un solo commit está bien si el cambio es trivial; si no, se divide en commits
+atómicos (un cambio lógico por commit, y que cada uno compile). Antes de unirla, la rama se prueba
+en el juego.
+
+## De la idea a `dev`
+
+1. **Todo empieza por un *issue***, con su plantilla: «error» o «propuesta».
+2. **Se aprueba antes de programar**. Lo que propone el dueño del repositorio ya está aprobado. Si
+   se descarta, se cierra como *not planned*, con el motivo.
+3. **Asígnatelo antes de empezar**: así nadie trabaja dos veces en lo mismo.
+4. **Una rama por *issue***, desde `dev`, con su número: `feat/2-cargar-tramos`.
+   - Si ya existe, se trabaja en ella: no se crea otra.
+   - Mientras no esté terminada, no se le une `dev`.
+5. **Al terminarla, se une a `dev`** desde su *pull request*, con `Closes #N` en la descripción.
+   Si antes tiene conflictos, se trae `dev` a la rama (`git merge dev`) y se resuelven ahí.
+
+Antes de empezar, de crear una rama o de unirla, mira qué ha cambiado: `git fetch`,
+`gh issue list` y `gh pr list`.
+
+## Commits
+
+- [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/), en español:
+  `feat(tramos): …`, `fix(menú): …`, `docs: …`.
+- Sin el número del *issue* en el título: ya está en el nombre de la rama.
+- El cuerpo explica el porqué, no solo el qué.
+- Sin líneas `Co-Authored-By`.
+
+## Idioma
+
+- Nombres de ficheros, código y mensajes del registro (`Plugin.Log`): en inglés.
+- Comentarios: en español.
+- Textos que ven los jugadores: en español. Los botones, títulos y etiquetas van en minúsculas,
+  como los del juego.
+
+## Versiones
+
+- [Versionado semántico](https://semver.org/lang/es/). La versión está solo en `<Version>` de
+  `ArtOfRallyStages.csproj`; el código la recibe al compilar (`Plugin.Version`).
+- **La sube la rama que trae los cambios**, en su propio commit (`chore: versión X.Y.Z`), si la
+  versión de `dev` ya está publicada:
+  - `fix/…`: sube el último número (`1.2.0` → `1.2.1`);
+  - `feat/…`: sube el del medio (`1.2.0` → `1.3.0`);
+  - si `dev` ya tiene una versión sin publicar, solo se sube si el cambio es de un nivel mayor.
+
+Para publicar una versión:
+
+1. Une `dev` a `master` (`git merge --no-ff dev`).
+2. Etiqueta ese commit con la versión de `<Version>`: `git tag -a vX.Y.Z`.
+3. Publica el `.zip` en una versión de GitHub con esa etiqueta. Los instaladores y el script que lo
+   genera están pendientes: se harán antes de la primera versión.
+
+## Compilar y probar
+
+Hace falta el juego instalado (el proyecto enlaza sus DLL, que no están en el repositorio) con
+BepInEx 5 y el SDK de .NET 8.
+
+```sh
+# Con Nix (Linux)
+nix develop path:. -c dotnet build -c Release -p:Install=true
+
+# Sin Nix (Windows u otra ruta del juego)
+dotnet build -c Release -p:Install=true -p:GameDir="C:\Program Files (x86)\Steam\steamapps\common\artofrally"
+```
+
+`path:.` hace falta porque Nix no abre repositorios con objetos SHA-256 como este: sin él,
+`nix develop` falla con «unknown object format 'sha256'».
+
+`-p:Install=true` copia la DLL a `BepInEx/plugins/Stages` del juego. La compilación no debe dar
+avisos. Con el juego abierto, hay que reiniciarlo para cargar la DLL nueva.
+
+Registros:
+
+- el del mod: `<juego>/BepInEx/LogOutput.log`;
+- el de Unity en Linux: `~/.config/unity3d/Funselektor Labs/art of rally/Player.log`;
+- el de Unity en Windows:
+  `%USERPROFILE%\AppData\LocalLow\Funselektor Labs\art of rally\Player.log`.
+
+## Código y datos de otros
+
+- **Del juego**: ni sus DLL ni su código descompilado entran en el repositorio. Para consultarlo,
+  descompílalo en `decompiled/` (ignorada por git):
+
+  ```sh
+  nix shell nixpkgs#ilspycmd -c ilspycmd -p -o decompiled \
+    ~/.local/share/Steam/steamapps/common/artofrally/artofrally_Data/Managed/Assembly-CSharp.dll
+  ```
+
+- **Del mod de SirJavs**: es la inspiración de este (ver los créditos del [README](README.md)),
+  pero no tiene licencia. No se copian su código ni sus tramos sin su permiso.
+- **Trazados, modelos e imágenes de terceros**: solo con una licencia que lo permita, y con su
+  mención en el README.
