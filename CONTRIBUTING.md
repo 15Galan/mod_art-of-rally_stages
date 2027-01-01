@@ -26,6 +26,25 @@ Una rama de un solo commit está bien si el cambio es trivial; si no, se divide 
 atómicos (un cambio lógico por commit, y que cada uno compile). Antes de unirla, la rama se prueba
 en el juego.
 
+## Organización del trabajo
+
+- [*Issues*](https://github.com/15Galan/mod_art-of-rally_stages/issues): cada error, propuesta o
+  tarea, con su conversación.
+- [*Milestones*](https://github.com/15Galan/mod_art-of-rally_stages/milestones): en qué versión del
+  mod entra cada *issue*.
+  - **v1: tramos propios**: cargar tramos por carpetas, generarlos a partir de un GPX y publicar el
+    primero.
+  - **v2: dibujar tramos y multijugador**: crear tramos dibujando el trazado y correrlos con el mod
+    multijugador.
+- [Tablero](https://github.com/users/15Galan/projects/17): el estado de cada *issue*, en su columna
+  «Status».
+  - 🔴 **Incompleto**: pendiente.
+  - 🟡 **Completando**: en proceso o en prueba.
+  - 🟢 **Completado**: terminado o descartado.
+
+Las etiquetas solo dicen de qué tipo es un *issue*: `bug`, `enhancement` o `documentation`; y, si se
+cierra sin hacer, `invalid`, `duplicate` o `wontfix`.
+
 ## De la idea a `dev`
 
 1. **Todo empieza por un *issue***, con su plantilla: «error» o «propuesta».
