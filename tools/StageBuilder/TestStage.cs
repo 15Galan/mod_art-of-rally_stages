@@ -1,0 +1,41 @@
+using System;
+using System.Linq;
+using System.Numerics;
+
+namespace StageBuilder
+{
+    /// <summary>Tramo mínimo, sin decorado, para probar el cargador en el juego.</summary>
+    internal static class TestStage
+    {
+        private const float RoadHalfWidth = 4f, SlopeEnd = 30f;
+        /// <summary>Altura del llano. Por encima de 0: sin agua, el juego da por hundido al coche que baje de ahí.</summary>
+        private const float Ground = 2f;
+
+        public static Stage Create()
+        {
+            var line = new Centerline()
+                .Straight(220).Turn(60, -90).Straight(120).Turn(50, 120).Straight(100)
+                .Turn(90, -70).Straight(150).Turn(45, 90).Straight(220)
+                .Heights(s => Ground + 4f - 2.5f * MathF.Cos(s * 2f * MathF.PI / 300f));
+
+            var stage = new Stage
+            {
+                Name = "tramo de prueba", Description = "Carretera sin decorado para probar el mod.", Author = "Galán",
+                Surface = "gravel", Line = line,
+                Road = new MeshData().Strip(line,
+                    (-RoadHalfWidth, 0f, false), (0f, 0.05f, false), (RoadHalfWidth, 0f, false))
+            };
+            // Los bordes del terreno se meten bajo la calzada y bajo el llano, para que no queden rendijas.
+            var slopes = new MeshData()
+                .Strip(line, (-SlopeEnd, Ground - 0.5f, true), (-7f, -0.3f, false), (-RoadHalfWidth + 0.2f, -0.05f, false))
+                .Strip(line, (RoadHalfWidth - 0.2f, -0.05f, false), (7f, -0.3f, false), (SlopeEnd, Ground - 0.5f, true));
+            stage.Terrains.Add((slopes, new Vector3(0.42f, 0.52f, 0.25f)));
+
+            const float margin = 300f;
+            var min = new Vector2(line.Points.Min(p => p.X) - margin, line.Points.Min(p => p.Z) - margin);
+            var max = new Vector2(line.Points.Max(p => p.X) + margin, line.Points.Max(p => p.Z) + margin);
+            stage.Terrains.Add((new MeshData().Plane(min, max, Ground), new Vector3(0.50f, 0.58f, 0.30f)));
+            return stage;
+        }
+    }
+}
