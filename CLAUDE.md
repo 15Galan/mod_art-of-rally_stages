@@ -57,6 +57,12 @@ antes de fiarte.
   - `CustomWorldSerializer.LoadWorldBlob` lee `data.fun` (`CustomStageData`: carretera, terreno,
     waypoints, salidas, puertas, decorado) y `MeshBlob.fun` (las mallas), con `BinaryFormatter`.
   - Las texturas propias son `.png` de la misma carpeta.
+- **Luz**: `SceneryManager.InitWeather` activa un objeto por clima, con su sol, su niebla, su cielo y
+  un `PostProcessVolume`. Al cargar un tramo propio se ejecuta dos veces; al reiniciar, ninguna.
+  - El modo foto escribe en la saturación, el contraste, la exposición y la temperatura de ese
+    volumen. El mezclador de canales no lo usa nadie más que el mod.
+- **JSON**: `JsonUtility` no rellena las clases anidadas de un plugin; usa el `Newtonsoft.Json` del
+  juego.
 - **Menús**: llaman a la zona «custom» (`CustomButtonEvents`, `CustomButtonEvents_TimeChaser`) y
   eligen la zona por su posición en la lista (`RallyData.SetArea`). Si falta el país de un DLC, la
   posición deja de coincidir con `Areas.CUSTOM`.

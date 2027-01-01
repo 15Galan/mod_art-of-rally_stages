@@ -124,10 +124,12 @@ Registros:
 
 `tools/StageBuilder` escribe la carpeta de un tramo con las clases del propio juego: la ficha
 (`stage.json`), los datos (`data.fun`) y las mallas (`MeshBlob.fun`). Antes comprueba que se pueda
-correr. De momento solo genera el tramo de prueba:
+correr. De momento solo genera tramos de prueba: uno suelto, o una localización, «dune», con el mismo
+trazado en tres ambientes. Si la carpeta ya existe, sobrescribe sus fichas:
 
 ```sh
 nix develop path:. -c dotnet run --project tools/StageBuilder -- test <carpeta del tramo>
+nix develop path:. -c dotnet run --project tools/StageBuilder -- dune <carpeta de la localización>
 ```
 
 ## Código y datos de otros
