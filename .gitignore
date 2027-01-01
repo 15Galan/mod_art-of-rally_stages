@@ -1,0 +1,8 @@
+bin/
+obj/
+dist/
+result
+
+# Solo en local
+CLAUDE.local.md
+decompiled/
