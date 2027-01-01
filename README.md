@@ -3,8 +3,39 @@
 Tramos propios en [*art of rally*](https://store.steampowered.com/app/550320/art_of_rally/), como
 un plugin de [BepInEx 5](https://github.com/BepInEx/BepInEx).
 
-> **En desarrollo.** De momento el mod solo se carga: todavía no añade ningún tramo y no hay
-> versiones publicadas.
+> **En desarrollo.** El mod ya carga tramos, pero todavía no trae ninguno ni hay versiones
+> publicadas.
+
+## Añadir tramos
+
+Cada tramo es una carpeta dentro de `BepInEx/stages`, en la carpeta del juego. Al arrancar, el mod
+busca ahí y los añade a un país nuevo, el último de la lista, en contrarreloj y en rally
+personalizado. Cada uno sale en los dos sentidos, y sus tiempos no se suben a las clasificaciones.
+
+| Fichero | Qué es |
+| --- | --- |
+| `stage.json` | La ficha del tramo |
+| `data.fun`, `MeshBlob.fun` | El tramo, en el formato del juego |
+| `.png` o `.jpg` | Su imagen en los menús, si la ficha la indica |
+
+La ficha:
+
+```json
+{
+  "name": "tramo de prueba",
+  "description": "Carretera sin decorado para probar el mod.",
+  "author": "Galán",
+  "length": 1.0,
+  "surface": "gravel",
+  "image": "card.jpg"
+}
+```
+
+- `length`: kilómetros entre la salida y la meta.
+- `surface`: `gravel`, `dirt`, `snow`, `tarmac_dry` o `tarmac_wet`.
+- `description`, `author` e `image` son opcionales.
+
+Si un tramo no aparece, el motivo está en `BepInEx/LogOutput.log`.
 
 ## Compilar desde el código
 
