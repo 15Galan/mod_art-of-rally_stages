@@ -18,6 +18,8 @@ namespace StageBuilder
             { "InitialCinematicCamera", "DollyCamera1", "DollyCamera2", "DollyCamera3", "DollyCamera4", "DollyCamera5" };
 
         public string Name, Description, Author, Surface;
+        /// <summary>Claves "ambience" y "ambienceByWeather" de la ficha (opcionales).</summary>
+        public object Ambience, AmbienceByWeather;
         public Centerline Line;
         public MeshData Road;
         public readonly List<(MeshData Mesh, Vector3 Color)> Terrains = new List<(MeshData, Vector3)>();

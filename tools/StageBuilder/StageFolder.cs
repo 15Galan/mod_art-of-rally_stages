@@ -20,6 +20,12 @@ namespace StageBuilder
     /// </summary>
     internal static class StageFolder
     {
+        public static readonly JsonSerializerOptions Json = new JsonSerializerOptions
+        {
+            WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+        };
+
         public static void Write(Stage stage, string folder)
         {
             Directory.CreateDirectory(folder);
@@ -72,8 +78,9 @@ namespace StageBuilder
             Save(Path.Combine(folder, "MeshBlob.fun"), blob);
             File.WriteAllText(Path.Combine(folder, "stage.json"), JsonSerializer.Serialize(
                 new { name = stage.Name, description = stage.Description, author = stage.Author,
-                      length = Math.Round(stage.Kilometers, 1), surface = stage.Surface },
-                new JsonSerializerOptions { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\n");
+                      length = Math.Round(stage.Kilometers, 1), surface = stage.Surface,
+                      ambience = stage.Ambience, ambienceByWeather = stage.AmbienceByWeather },
+                Json) + "\n");
         }
 
         /// <summary>Vuelve a leer la carpeta como lo hace el juego y devuelve sus mallas y vértices.</summary>

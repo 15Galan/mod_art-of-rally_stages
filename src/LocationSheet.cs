@@ -19,11 +19,14 @@ namespace ArtOfRallyStages
             { "rain", Weather.Rain }, { "night", Weather.Night }, { "fog", Weather.Fog }
         };
 
-        // Los nombres son los de las claves del fichero; los rellena JsonUtility.
+        // Los nombres son los de las claves del fichero; los rellena el lector.
 #pragma warning disable CS0649
         public string name;
         /// <summary>Climas que admite (opcional: por defecto, todos).</summary>
         public string[] weathers;
+        /// <summary>Retoques a la luz (opcionales): en todos los climas y en cada uno.</summary>
+        public Ambience ambience;
+        public WeatherAmbiences ambienceByWeather;
 #pragma warning restore CS0649
 
         public List<Weather> Weathers { get; private set; }
@@ -36,6 +39,8 @@ namespace ArtOfRallyStages
             sheet.Weathers = sheet.weathers == null || sheet.weathers.Length == 0
                 ? KnownWeathers.Values.ToList()
                 : sheet.weathers.Select(ParseWeather).Distinct().ToList();
+            sheet.ambience?.Check(FileName);
+            sheet.ambienceByWeather?.Check(FileName);
             return sheet;
         }
 

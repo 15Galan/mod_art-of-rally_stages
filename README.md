@@ -62,7 +62,44 @@ dos sentidos, y sus tiempos no se suben a las clasificaciones.
 
 `data.fun` y `MeshBlob.fun` son el tramo, en el formato del juego.
 
-Si algo no aparece, el motivo está en `BepInEx/LogOutput.log`.
+### El ambiente: `ambience`
+
+Cualquiera de las dos fichas puede cambiar la luz. Solo hay que indicar lo que cambia; el resto se
+queda como en el clima del juego:
+
+```json
+"ambience": {
+  "sky": "#E0A060",
+  "horizon": "#F2CE94",
+  "clouds": "#F0C890",
+  "sun": "#FFC880",
+  "sunIntensity": 2.0,
+  "ambient": "#A87850",
+  "fog": "#E2B070",
+  "fogDensity": 0.004,
+  "filter": "#FFEBCF",
+  "saturation": 1.0
+},
+"ambienceByWeather": {
+  "night": { "sky": "#140F28", "horizon": "#3A2640", "sunIntensity": 0.5 }
+}
+```
+
+- `sky`, `horizon`, `clouds`: el cielo, de arriba abajo, y sus nubes.
+- `sun` y `sunIntensity` (de 0 a 8; en el juego, entre 0,35 de noche y 2 al atardecer).
+- `ambient`: la luz de las zonas en sombra.
+- `fog` y `fogDensity` (de 0 a 0,1; en el juego, entre 0,001 y 0,01).
+- `filter`: tiñe toda la imagen, como un filtro de cámara.
+- `saturation` (de 0 a 2): 0 es blanco y negro; 1, lo normal.
+
+`ambience` vale para todos los climas, y `ambienceByWeather` retoca uno en concreto. Primero se
+aplica la ficha de la localización y encima la del tramo, cada una con sus dos claves.
+
+Para ajustar los colores no hace falta cerrar el juego: las fichas se vuelven a leer al reiniciar el
+tramo.
+
+Una clave mal escrita es un error. Si algo no aparece o no cambia, el motivo está en
+`BepInEx/LogOutput.log`.
 
 ## Compilar desde el código
 
