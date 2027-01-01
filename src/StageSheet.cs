@@ -10,7 +10,7 @@ namespace ArtOfRallyStages
     {
         public const string FileName = "stage.json";
 
-        // Los nombres son los de las claves del fichero; los rellena JsonUtility.
+        // Los nombres son los de las claves del fichero; los rellena el lector.
 #pragma warning disable CS0649
         public string name;
         public string description;
@@ -20,6 +20,9 @@ namespace ArtOfRallyStages
         public string surface;
         /// <summary>Imagen del tramo en los menús (opcional).</summary>
         public string image;
+        /// <summary>Retoques a la luz (opcionales): en todos los climas y en cada uno.</summary>
+        public Ambience ambience;
+        public WeatherAmbiences ambienceByWeather;
 #pragma warning restore CS0649
 
         public RoadSurface Surface { get; private set; }
@@ -35,6 +38,8 @@ namespace ArtOfRallyStages
             sheet.Surface = ParseSurface(sheet.surface);
             sheet.description = sheet.description ?? "";
             sheet.author = sheet.author ?? "";
+            sheet.ambience?.Check(FileName);
+            sheet.ambienceByWeather?.Check(FileName);
             return sheet;
         }
 
