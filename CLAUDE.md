@@ -22,7 +22,8 @@ Aquí va lo que necesitas saber para trabajar como lo hacemos.
 - Al empezar un *issue*, asígnaselo a quien te lo pide y pásalo a 🟡 Completando en el tablero.
 - Si ya existe una rama para el *issue*, trabaja en ella. No unas `dev` a una rama sin terminar.
 - **Nunca** subas nada a GitHub (ramas, etiquetas, versiones, *issues*) sin preguntar antes, ni
-  hagas *push* a `dev` o `master`, ni unas ramas, ni apruebes *pull requests* por tu cuenta.
+  hagas *push* a `dev` o `master`, ni unas ramas por tu cuenta: cuando 15Galan dé una por buena, únela
+  a `dev` sin *pull request* (solo hacen falta para los cambios de otras personas).
 - Solo se reescribe el historial (`rebase`, `--amend`) de ramas que no se han subido.
 - Al terminar un cambio: compila sin avisos, instala (`-p:Install=true`) y pide que lo prueben en
   el juego.

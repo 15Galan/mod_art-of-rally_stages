@@ -15,9 +15,10 @@ ramas, commits y cómo probar los cambios en el juego. Son las mismas normas que
 
 Nada se sube directamente a `dev` ni a `master`, salvo la base inicial del repositorio:
 
-- todo entra por *pull request* contra `dev`;
-- los cambios de otras personas los revisa y aprueba el dueño del repositorio;
-- y se une con un commit de *merge* (sin *squash* ni *rebase*), para que se vea qué commits trajo
+- todo entra uniendo una rama a `dev`, ya probada;
+- mientras el dueño del repositorio trabaje solo, une sus ramas directamente, sin *pull request*;
+- los cambios de otras personas entran por *pull request*, que revisa y aprueba el dueño;
+- y siempre con un commit de *merge* (sin *squash* ni *rebase*), para que se vea qué commits trajo
   cada rama.
 
 De `dev` a `master` solo se pasa al publicar una versión.
@@ -54,7 +55,8 @@ cierra sin hacer, `invalid`, `duplicate` o `wontfix`.
 4. **Una rama por *issue***, desde `dev`, con su número: `feat/2-cargar-tramos`.
    - Si ya existe, se trabaja en ella: no se crea otra.
    - Mientras no esté terminada, no se le une `dev`.
-5. **Al terminarla, se une a `dev`** desde su *pull request*, con `Closes #N` en la descripción.
+5. **Al terminarla, se une a `dev`** (`git merge --no-ff`) y se cierra su *issue*. Si es de otra
+   persona, desde su *pull request*, con `Closes #N` en la descripción.
    Si antes tiene conflictos, se trae `dev` a la rama (`git merge dev`) y se resuelven ahí.
 
 Antes de empezar, de crear una rama o de unirla, mira qué ha cambiado: `git fetch`,
