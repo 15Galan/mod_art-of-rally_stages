@@ -126,9 +126,16 @@ A [**SirJavs**](https://github.com/SirJavs), por abrir el camino: su mod «Andal
 demostró que el juego conserva un cargador de tramos propios y cómo aprovecharlo para añadir
 tramos nuevos. Este mod parte de lo aprendido con el suyo.
 
+Los recorridos de `stages/malaga` salen de datos abiertos:
+
+- el trazado, de [OpenStreetMap](https://www.openstreetmap.org/copyright), © sus colaboradores, con
+  licencia [ODbL](https://opendatacommons.org/licenses/odbl/1-0/);
+- las alturas, del modelo EU-DEM v1.1, producido con financiación de la Unión Europea (programa
+  Copernicus), a través de [Open Topo Data](https://www.opentopodata.org/).
+
 ## Licencia
 
-El mod tiene [licencia MIT](LICENSE).
+El mod tiene [licencia MIT](LICENSE); los recorridos de `stages`, la ODbL.
 
 Este proyecto no está afiliado a Funselektor Labs. *art of rally* es de sus autores; el
 repositorio no incluye código ni recursos del juego, y para usar el mod hace falta tenerlo.
