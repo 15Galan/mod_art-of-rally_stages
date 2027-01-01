@@ -7,7 +7,10 @@ namespace StageBuilder
     /// <summary>Tramo mínimo, sin decorado, para probar el cargador en el juego.</summary>
     internal static class TestStage
     {
-        private const float RoadHalfWidth = 4f, SlopeEnd = 30f;
+        /// <summary>Las carreteras del juego miden entre 8 y 13 m; lo más habitual es 11,5.</summary>
+        private const float RoadHalfWidth = 5.75f;
+        /// <summary>Distancias al eje a las que empieza a caer el talud y a las que llega al llano.</summary>
+        private const float SlopeStart = RoadHalfWidth + 3f, SlopeEnd = 30f;
         /// <summary>Altura del llano. Por encima de 0: sin agua, el juego da por hundido al coche que baje de ahí.</summary>
         private const float Ground = 2f;
 
@@ -27,8 +30,8 @@ namespace StageBuilder
             };
             // Los bordes del terreno se meten bajo la calzada y bajo el llano, para que no queden rendijas.
             var slopes = new MeshData()
-                .Strip(line, (-SlopeEnd, Ground - 0.5f, true), (-7f, -0.3f, false), (-RoadHalfWidth + 0.2f, -0.05f, false))
-                .Strip(line, (RoadHalfWidth - 0.2f, -0.05f, false), (7f, -0.3f, false), (SlopeEnd, Ground - 0.5f, true));
+                .Strip(line, (-SlopeEnd, Ground - 0.5f, true), (-SlopeStart, -0.3f, false), (-RoadHalfWidth + 0.2f, -0.05f, false))
+                .Strip(line, (RoadHalfWidth - 0.2f, -0.05f, false), (SlopeStart, -0.3f, false), (SlopeEnd, Ground - 0.5f, true));
             stage.Terrains.Add((slopes, new Vector3(0.42f, 0.52f, 0.25f)));
 
             const float margin = 300f;
