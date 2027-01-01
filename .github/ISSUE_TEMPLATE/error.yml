@@ -1,0 +1,46 @@
+name: Error
+description: Algo del mod no funciona como debería. Se arregla cuando se aprueba.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: Qué pasa
+      description: Qué ocurre y qué esperabas que ocurriera.
+    validations:
+      required: true
+  - type: textarea
+    id: como-reproducirlo
+    attributes:
+      label: Cómo reproducirlo
+      description: Los pasos, y si pasa siempre o solo a veces.
+      placeholder: |
+        1. Elegir un tramo del mod en contrarreloj.
+        2. …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión del mod
+      description: La que aparece en el registro («Stages X.Y.Z loaded»).
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema
+      options:
+        - Windows
+        - Linux nativo
+        - Linux con Proton
+    validations:
+      required: true
+  - type: textarea
+    id: registro
+    attributes:
+      label: Registro
+      description: >-
+        El archivo `BepInEx/LogOutput.log` de la carpeta del juego (puedes arrastrarlo aquí).
+        Capturas o vídeos también ayudan.
