@@ -13,10 +13,10 @@ namespace StageBuilder
     /// </summary>
     internal sealed class Relief
     {
-        private const float Cell = 4f;
+        private const float Cell = 3f;
         /// <summary>Lejos de la carretera, las celdas se juntan en bloques de tantas por lado.</summary>
         private const int Block = 4;
-        private const float Detailed = 110f, Margin = 600f;
+        private const float Detailed = 90f, Margin = 600f;
         /// <summary>Cuánto queda el terreno por debajo de la calzada, y lo que suben y bajan sus taludes por metro.</summary>
         private const float UnderRoad = 0.4f, Cutting = 1f, Embankment = 0.7f;
         /// <summary>Metros en los que los taludes toman su pendiente, y en los que se funden con las lomas.</summary>
@@ -25,7 +25,7 @@ namespace StageBuilder
 
         private readonly List<Vector3> road;
         private readonly Noise noise;
-        private readonly float steepness;
+        private readonly float steepness, roadHalfWidth;
         /// <summary>Distancia al eje hasta la que el terreno va pegado a la carretera.</summary>
         private readonly float flat;
         private readonly float[] roadHills;
@@ -45,6 +45,7 @@ namespace StageBuilder
             road = line.Points;
             noise = new Noise(seed);
             this.steepness = steepness;
+            this.roadHalfWidth = roadHalfWidth;
             // Las celdas que toca la calzada tienen sus cuatro esquinas dentro de esta distancia.
             flat = roadHalfWidth + Cell * 1.5f;
             roadHills = road.Select(p => Hills(new Vector2(p.X, p.Z))).ToArray();
@@ -202,6 +203,17 @@ namespace StageBuilder
                 : heights[a + columns + 1] + (heights[a + columns] - heights[a + columns + 1]) * (1f - u) + (heights[a + 1] - heights[a + columns + 1]) * (1f - v);
         }
 
+        public Vector3 NormalAt(float x, float z) => Vector3.Normalize(new Vector3(
+            HeightAt(x - Cell, z) - HeightAt(x + Cell, z), 2f * Cell, HeightAt(x, z - Cell) - HeightAt(x, z + Cell)));
+
+        /// <summary>Coordenadas de <see cref="GroundTexture"/> de un punto del suelo, a cierta distancia del eje.</summary>
+        public Vector2 TextureAt(Vector3 p, Vector3 normal, float distance)
+        {
+            float patches = noise.At(p.X / 70f, p.Z / 70f, 5) + 0.5f * noise.At(p.X / 22f, p.Z / 22f, 6);
+            float slope = MathF.Sqrt(MathF.Max(1f - normal.Y * normal.Y, 0f)) / normal.Y;
+            return GroundTexture.At(slope, patches, distance - roadHalfWidth);
+        }
+
         /// <summary>La malla, con las coordenadas de textura de <see cref="GroundTexture"/>.</summary>
         public MeshData ToMesh()
         {
@@ -234,9 +246,7 @@ namespace StageBuilder
             {
                 Vector3 p = mesh.Vertices[i];
                 Nearest(new Vector2(p.X, p.Z), out float distance);
-                float patches = noise.At(p.X / 70f, p.Z / 70f, 5) + 0.5f * noise.At(p.X / 22f, p.Z / 22f, 6);
-                float slope = MathF.Sqrt(1f - normals[i].Y * normals[i].Y) / normals[i].Y;
-                uvs[i] = GroundTexture.At(slope, patches, distance - flat);
+                uvs[i] = TextureAt(p, normals[i], distance);
             });
             mesh.Uvs.AddRange(uvs);
             return mesh;

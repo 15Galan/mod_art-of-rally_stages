@@ -58,29 +58,43 @@ namespace StageBuilder
                 Relief = relief, BranchGap = 2f * half + 8f,
                 Ground = new GroundTexture(Color(options, "grass", snow ? "#E4EBF2" : "#7F944D"), Color(options, "earth", snow ? "#C9D3DE" : "#A08A5C"), Color(options, "rock", snow ? "#8C929C" : "#8F877A"))
             };
-            // Los arcenes acaban justo sobre el terreno, para que no se note la unión. Por debajo sigue una
-            // falda aparte (con ella en la misma banda, la luz del borde cambiaría), que tapa los huecos.
-            // Miden 5 m, o menos si se plegarían por dentro de las curvas más cerradas.
-            float outer = MathF.Min(half + 5f, RouteShaper.MinRadius - 1.7f);
-            var shoulders = new MeshData();
+            // La hierba asoma un poco sobre el borde de la calzada y acaba justo en el terreno, con sus mismos
+            // colores, para que no se note la unión. Por debajo sigue una falda que tapa los huecos; va
+            // aparte porque, en la misma banda, cambiaría la luz del borde.
+            MeshData shoulders = new MeshData(), skirts = new MeshData();
+            // Miden 3,7 m, o menos si se plegarían por dentro de las curvas más cerradas.
+            float outer = MathF.Min(half + 3.7f, RouteShaper.MinRadius - 1.7f);
             foreach (float side in new[] { -1f, 1f })
             {
                 (float, float, bool)[] Across(params (float, float, bool)[] profile) => side > 0f ? profile : profile.Reverse().ToArray();
                 int first = shoulders.Vertices.Count;
-                float edge = side * outer;
-                shoulders.Strip(line, Across((side * (half - 0.2f), -0.05f, false), (edge, 0f, false)));
-                for (int i = first + (side > 0f ? 1 : 0); i < shoulders.Vertices.Count; i += 2)
+                shoulders.Strip(line, Across((side * (half - 0.2f), -0.05f, false), (side * (half + 0.8f), 0.08f, false), (side * outer, 0f, false)));
+                for (int i = first + (side > 0f ? 2 : 0); i < shoulders.Vertices.Count; i += 3)
                 {
                     Vector3 v = shoulders.Vertices[i];
                     shoulders.Vertices[i] = new Vector3(v.X, relief.HeightAt(v.X, v.Z) + 0.03f, v.Z);
                 }
-                shoulders.Strip(line, Across((edge, -0.45f, false), (side * (outer + 1f), -4f, false)));
+                skirts.Strip(line, Across((side * outer, -0.45f, false), (side * (outer + 1f), -4f, false)));
             }
-            shoulders.Uvs.Clear();
-            shoulders.Uvs.AddRange(shoulders.Vertices.Select(_ => GroundTexture.At(0f, 0f, 0f)));
+            Paint(shoulders, 3, new[] { outer, half + 0.8f, half - 0.2f });
+            Paint(skirts, 2, new[] { outer + 1f, outer });
             stage.Terrains.Add((shoulders, null));
+            stage.Terrains.Add((skirts, null));
             stage.Terrains.Add((stage.Relief.ToMesh(), null));
             return stage;
+
+            // Cada fila de la banda izquierda va de fuera adentro; la de la derecha, al revés.
+            void Paint(MeshData mesh, int columns, float[] distances)
+            {
+                // También la luz del terreno: la hierba de la banda tiene otra inclinación, y se notaría.
+                Vector3[] normals = mesh.Light = mesh.Vertices.Select(v => relief.NormalAt(v.X, v.Z)).ToArray();
+                for (int i = 0; i < normals.Length; i++)
+                {
+                    int column = i % columns;
+                    float distance = distances[i < normals.Length / 2 ? column : columns - 1 - column];
+                    mesh.Uvs[i] = relief.TextureAt(mesh.Vertices[i], normals[i], distance);
+                }
+            }
         }
 
         private static Dictionary<string, string> Parse(string[] args)

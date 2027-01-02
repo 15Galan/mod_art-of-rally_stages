@@ -19,7 +19,7 @@ namespace StageBuilder
         private const int Size = 64;
         /// <summary>Pendientes en las que acaba la hierba, y empieza y acaba la mezcla de tierra y roca.</summary>
         private const float GrassEnd = 0.3f, EarthAt = 0.55f, RockAt = 0.85f, Steepest = 1f;
-        /// <summary>Parte baja de la imagen, del color de la cuneta.</summary>
+        /// <summary>Parte baja de la imagen, para el borde de la calzada.</summary>
         private const float Verge = 0.25f;
 
         private readonly Vector3 grass, earth, rock;
@@ -31,10 +31,10 @@ namespace StageBuilder
             this.rock = rock;
         }
 
-        /// <summary>Coordenadas de un punto según su pendiente, sus manchas (de -1 a 1) y los metros hasta la cuneta.</summary>
-        public static Vector2 At(float slope, float patches, float fromVerge)
+        /// <summary>Coordenadas de un punto según su pendiente, sus manchas (de -1 a 1) y los metros hasta la calzada.</summary>
+        public static Vector2 At(float slope, float patches, float fromRoad)
         {
-            float field = Math.Clamp(0.5f + patches * 0.8f, 0f, 1f), near = Math.Clamp(fromVerge / 8f, 0f, 1f);
+            float field = Math.Clamp(0.5f + patches * 0.8f, 0f, 1f), near = Math.Clamp(fromRoad / 2f, 0f, 1f);
             return new Vector2(Edge(slope + patches * 0.12f), Edge(near * (Verge + (1f - Verge) * field)));
         }
 
@@ -49,7 +49,7 @@ namespace StageBuilder
                 : Vector3.Lerp(earth, rock, Smooth((slope - EarthAt) / (RockAt - EarthAt)));
             // Las manchas del campo: más oscuras o más claras.
             color *= 0.88f + 0.24f * Math.Clamp((v - Verge) / (1f - Verge), 0f, 1f);
-            return Vector3.Lerp(Vector3.Lerp(grass, earth, 0.6f), color, Smooth(v / Verge));
+            return Vector3.Lerp(Vector3.Lerp(grass, earth, 0.3f), color, Smooth(v / Verge));
         }
 
         private static float Smooth(float t)
