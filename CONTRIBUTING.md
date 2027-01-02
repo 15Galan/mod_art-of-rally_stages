@@ -142,9 +142,13 @@ Sin argumentos explica todas las opciones: nombre, firme, ancho, usar solo un tr
   donde no coinciden, y montañas a lo lejos. Depende del nombre del tramo: con el mismo, sale igual.
   `--relief` lo hace más o menos abrupto, y `--grass`, `--earth` y `--rock` cambian sus colores, de
   llano a escarpado. Con firme `snow` son blancos si no se indican.
-- El decorado (árboles, arbustos, matas y rocas) se reparte solo, también según el nombre del tramo. Nada
-  asoma por encima de la calzada. Los troncos y las rocas grandes son sólidos. `--trees` cambia la
-  cantidad de árboles y `--species`, cuáles salen.
+- El decorado se reparte solo, también según el nombre del tramo, y nada asoma por encima de la calzada:
+  - árboles, arbustos, matas y rocas, con `--trees`, `--bushes` y `--rocks` para la cantidad y `--species`
+    para elegir los árboles;
+  - casas en los sitios llanos, señales en las curvas cerradas y quitamiedos en las que, además, tienen
+    caída por fuera. Se quitan con `--no-houses`, `--no-signs` y `--no-rails`.
+
+  Los troncos, las rocas grandes, las casas y los quitamiedos son sólidos; lo demás se atraviesa.
 - Las opciones del trazado, del terreno y del decorado no se guardan en la ficha: hay que repetirlas al regenerar.
 - Si la carpeta ya tiene ficha, conserva lo que no se indique en la orden, también el ambiente y la
   imagen.
