@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Numerics;
 using System.Runtime.Serialization;
 using System.Runtime.Serialization.Formatters.Binary;
 using System.Text.Encodings.Web;
@@ -22,6 +24,11 @@ namespace StageBuilder
     internal static class StageFolder
     {
         private const string SheetName = "stage.json";
+        /// <summary>Hasta dónde se ve el decorado, y los números de las cajas y las cápsulas en el cargador del juego.</summary>
+        private const float FarUntil = 700f;
+        private const int Box = 1, Capsule = 3;
+        /// <summary>En kilos. El mod trata como banderines las piezas de hasta 10.</summary>
+        private const float LooseMass = 5f;
 
         public static readonly JsonSerializerOptions Json = new JsonSerializerOptions
         {
@@ -32,7 +39,9 @@ namespace StageBuilder
         public static void Write(Stage stage, string folder, bool keepSheet = false)
         {
             Directory.CreateDirectory(folder);
-            MeshData[] meshes = stage.Terrains.Select(t => t.Mesh).Prepend(stage.Road).ToArray();
+            Piece[] pieces = stage.Scenery.Select(p => p.Piece).Distinct().ToArray();
+            MeshData[] meshes = stage.Terrains.Select(t => t.Mesh).Prepend(stage.Road)
+                .Concat(pieces.Select(p => p.Near)).Concat(pieces.Where(p => p.Far != null).Select(p => p.Far)).ToArray();
             int surface = (int)Enum.Parse<Data.ROAD_SURFACE>(stage.Surface, ignoreCase: true);
 
             var road = new SerializationHelper.RoadObject.RoadObjectSerializable
@@ -52,12 +61,13 @@ namespace StageBuilder
                     : new SerializationHelper.MaterialObjectSerializable { _textureName = GroundTexture.Name, _useCustomTexture = true, wrapMode = 1, wrapModeU = 1, wrapModeV = 1 }
             }).ToArray();
 
-            var all = meshes.SelectMany(m => m.Vertices).ToArray();
+            var all = meshes.Take(1 + stage.Terrains.Count).SelectMany(m => m.Vertices).ToArray();
             var min = all.Aggregate(System.Numerics.Vector3.Min);
             var max = all.Aggregate(System.Numerics.Vector3.Max);
 
             var data = new Data(new[] { road }, terrains, null, new UTransform[0])
             {
+                _vegetationObjects = Scenery(stage, meshes),
                 _uniqueMeshIds = Enumerable.Range(1, meshes.Length).ToArray(),
                 boundCenter = Convert((min + max) / 2f), boundSize = Convert(max - min),
                 _waypointSystem = new SerializationHelper.WaypointSystem(
@@ -66,8 +76,7 @@ namespace StageBuilder
                 _carStartTransform = Convert(stage.Start), _carEndTransform = Convert(stage.End),
                 _timingGateStart = Convert(stage.StartGate), _timingGateEnd = Convert(stage.EndGate),
                 _dollyCams = stage.Cameras().Select(c => Camera(c.Name, c.Pose)).ToArray(),
-                // El cargador recorre esta lista sin comprobar si existe.
-                _props = new SerializationHelper.PropObjectSerializable[0]
+                _props = Loose(stage, meshes)
             };
             var blob = new SerializationHelper.MeshBlobSerializable
             {
@@ -83,6 +92,7 @@ namespace StageBuilder
             Save(Path.Combine(folder, "data.fun"), data);
             Save(Path.Combine(folder, "MeshBlob.fun"), blob);
             if (stage.Ground != null) File.WriteAllBytes(Path.Combine(folder, GroundTexture.Name + ".png"), stage.Ground.ToPng());
+            if (stage.Scenery.Count > 0) File.WriteAllBytes(Path.Combine(folder, Swatches.Name + ".png"), stage.Colors.ToPng());
             var sheet = (JsonObject)JsonSerializer.SerializeToNode(new
             {
                 name = stage.Name, description = stage.Description, author = stage.Author,
@@ -95,6 +105,70 @@ namespace StageBuilder
                 sheet = old;
             }
             File.WriteAllText(Path.Combine(folder, SheetName), sheet.ToJsonString(Json) + "\n");
+        }
+
+        private static SerializationHelper.GameFullObjectSerializable[] Scenery(Stage stage, MeshData[] meshes)
+        {
+            // El juego agrupa las copias por malla, distancia y material: cada pieza comparte los suyos.
+            var paint = Paint();
+            Placement[] still = stage.Scenery.Where(p => p.Piece.Loose == null).ToArray();
+            var looks = still.Select(p => p.Piece).Distinct().ToDictionary(p => p, p =>
+            {
+                var list = new List<(SerializationHelper.CustomStageMesh Mesh, SerializationHelper.GameLODInfo Lod)> { Look(p.Near, 0f, p.NearUntil) };
+                if (p.Far != null) list.Add(Look(p.Far, p.NearUntil, FarUntil));
+                return list;
+            });
+            return still.SelectMany(p => looks[p.Piece].Select((look, i) =>
+            {
+                Vector3 center = p.Position + new Vector3(0f, p.Piece.Height * p.Scale / 2f, 0f);
+                var turn = System.Numerics.Quaternion.CreateFromYawPitchRoll(p.Heading, p.Pitch, 0f);
+                float solid = p.Piece.SolidRadius * p.Scale, tall = MathF.Max(p.Piece.SolidHeight * p.Scale, 2f * solid), wide = 2f * p.Piece.Radius * p.Scale;
+                return new SerializationHelper.GameFullObjectSerializable
+                {
+                    mesh = new SerializationHelper.GameMeshSerializable
+                    {
+                        _mesh = look.Mesh, _materialData = paint,
+                        _meshTransform = new SerializationHelper.LTransform(Convert(p.Position), Convert(turn), new UVector3(p.Scale, p.Scale, p.Scale))
+                    },
+                    lodInfo = look.Lod, boundCenter = Convert(center), boundSize = new UVector3(wide, p.Piece.Height * p.Scale, wide),
+                    colliders = !p.Solid || i > 0 ? null : new[]
+                    {
+                        p.Piece.SolidBox is Vector3 box
+                        ? new SerializationHelper.GameColliderSerializable { type = Box, transform = Convert(new Pose(p.Position, turn)), offset = new UVector3(0f, 0f, 0f), scale = Convert(box * new Vector3(1f, 2f, 1f) * p.Scale) }
+                        : new SerializationHelper.GameColliderSerializable
+                        {
+                            // Con dirección 1 es vertical.
+                            type = Capsule, direction = 1, radius = solid, height = tall,
+                            transform = Convert(new Pose(p.Position + new Vector3(0f, tall / 2f - solid * 0.5f, 0f), System.Numerics.Quaternion.Identity)),
+                            offset = new UVector3(0f, 0f, 0f), scale = new UVector3(1f, 1f, 1f)
+                        }
+                    }
+                };
+            })).ToArray();
+
+            (SerializationHelper.CustomStageMesh, SerializationHelper.GameLODInfo) Look(MeshData mesh, float from, float until) =>
+                (new SerializationHelper.CustomStageMesh(Array.IndexOf(meshes, mesh) + 1), new SerializationHelper.GameLODInfo { minRenderDist = from, maxRenderDist = until, blendRenderDist = 8f });
+        }
+
+        private static SerializationHelper.MaterialObjectSerializable Paint() => new SerializationHelper.MaterialObjectSerializable
+        {
+            _textureName = Swatches.Name, _useCustomTexture = true, wrapMode = 1, wrapModeU = 1, wrapModeV = 1, _color = UColor.white
+        };
+
+        /// <summary>Las piezas que el coche se lleva por delante. Nunca es null: el cargador no lo comprueba.</summary>
+        private static SerializationHelper.PropObjectSerializable[] Loose(Stage stage, MeshData[] meshes)
+        {
+            var paint = Paint();
+            return stage.Scenery.Where(p => p.Piece.Loose != null).Select(p => new SerializationHelper.PropObjectSerializable
+            {
+                // Solo las «recursivas» pueden llevar física.
+                recursive = true,
+                _mesh = new SerializationHelper.CustomStageMesh(Array.IndexOf(meshes, p.Piece.Near) + 1), _materialData = paint,
+                _transform = new SerializationHelper.LTransform(Convert(p.Position), Convert(System.Numerics.Quaternion.CreateFromYawPitchRoll(p.Heading, p.Pitch, 0f)), new UVector3(p.Scale, p.Scale, p.Scale)),
+                // oneshot: tras el golpe, deja de estorbar al coche.
+                rigidbodyData = new SerializationHelper.GameRigidbodySerializable { mass = LooseMass, drag = 0.2f, angularDrag = 0.5f, oneshot = true },
+                _colliders = p.Piece.Loose.Select(b => new SerializationHelper.GameColliderSerializable { type = Box, offset = Convert(b.Center), scale = Convert(b.Size) }).ToArray()
+            }).ToArray();
         }
 
         /// <summary>La ficha que ya hay en la carpeta, o null si no hay.</summary>

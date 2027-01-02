@@ -124,7 +124,7 @@ Registros:
 
 `tools/StageBuilder` convierte un GPX en la carpeta de un tramo, con las clases del propio juego: la
 ficha (`stage.json`), los datos (`data.fun`), las mallas (`MeshBlob.fun`) y los colores del terreno
-(`ground.png`).
+(`ground.png`) y del decorado (`scenery.png`).
 
 ```sh
 nix develop path:. -c dotnet run --project tools/StageBuilder -- \
@@ -142,7 +142,15 @@ Sin argumentos explica todas las opciones: nombre, firme, ancho, usar solo un tr
   donde no coinciden, y montañas a lo lejos. Depende del nombre del tramo: con el mismo, sale igual.
   `--relief` lo hace más o menos abrupto, y `--grass`, `--earth` y `--rock` cambian sus colores, de
   llano a escarpado. Con firme `snow` son blancos si no se indican.
-- Las opciones del trazado y del terreno no se guardan en la ficha: hay que repetirlas al regenerar.
+- El decorado se reparte solo, también según el nombre del tramo, y nada asoma por encima de la calzada:
+  - árboles, arbustos, matas y rocas, con `--trees`, `--bushes` y `--rocks` para la cantidad y `--species`
+    para elegir los árboles;
+  - casas en los sitios llanos, señales en las curvas cerradas y quitamiedos en las que, además, tienen
+    caída por fuera. Se quitan con `--no-houses`, `--no-signs` y `--no-rails`.
+
+  Los troncos, las rocas grandes, las casas y los quitamiedos son sólidos. Las señales salen despedidas, como
+  los banderines del juego, y vuelven a su sitio al reiniciar. Lo demás se atraviesa.
+- Las opciones del trazado, del terreno y del decorado no se guardan en la ficha: hay que repetirlas al regenerar.
 - Si la carpeta ya tiene ficha, conserva lo que no se indique en la orden, también el ambiente y la
   imagen.
 
