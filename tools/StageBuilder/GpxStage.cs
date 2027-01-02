@@ -22,13 +22,18 @@ namespace StageBuilder
   --flat                 no usa alturas: carretera llana
   --relief <factor>      lo abrupto que es el terreno (1, lo normal; 0, sin lomas; hasta 3)
   --trees <factor>       cantidad de árboles (1, lo normal; 0, ninguno; hasta 2)
+  --bushes <factor>, --rocks <factor>
+                         lo mismo, con el matorral y con las rocas
   --species <lista>      qué árboles, separados por comas: pine, oak, olive, cypress
+  --no-houses, --no-rails, --no-signs
+                         sin casas, sin quitamiedos o sin señales de curva
   --grass, --earth, --rock <color>
                          colores del terreno, de llano a escarpado, como #7F944D";
 
         private static readonly string[] Surfaces = { "gravel", "dirt", "snow", "tarmac_dry", "tarmac_wet" };
+        private static readonly string[] Flags = { "flat", "no-houses", "no-rails", "no-signs" };
         private static readonly string[] SheetKeys = { "name", "description", "author", "surface" };
-        private static readonly string[] Keys = SheetKeys.Concat(new[] { "width", "from", "to", "height", "relief", "trees", "species", "grass", "earth", "rock" }).ToArray();
+        private static readonly string[] Keys = SheetKeys.Concat(new[] { "width", "from", "to", "height", "relief", "trees", "bushes", "rocks", "species", "grass", "earth", "rock" }).ToArray();
 
         public static Stage Create(string file, string folder, string[] args, List<string> notes)
         {
@@ -67,7 +72,12 @@ namespace StageBuilder
             string unknown = species.FirstOrDefault(s => !Nature.Trees.Contains(s));
             if (unknown != null) throw new RouteException($"el árbol «{unknown}» no existe; usa {string.Join(", ", Nature.Trees)}");
             stage.Colors = new Swatches();
-            stage.Scenery.AddRange(new Nature(relief, stage.Colors, half, name, species, Number(options, "trees", 1f, 0f, 2f), snow).Scatter());
+            var roadside = new Roadside(relief, line, stage.Colors, half, name);
+            if (!options.ContainsKey("no-rails")) stage.Scenery.AddRange(roadside.Rails());
+            if (!options.ContainsKey("no-signs")) stage.Scenery.AddRange(roadside.Signs());
+            if (!options.ContainsKey("no-houses")) stage.Scenery.AddRange(roadside.Houses());
+            var density = (Number(options, "trees", 1f, 0f, 2f), Number(options, "bushes", 1f, 0f, 2f), Number(options, "rocks", 1f, 0f, 2f));
+            stage.Scenery.AddRange(new Nature(relief, stage.Colors, half, name, species, density, snow).Scatter(stage.Scenery.ToList()));
             return stage;
         }
 
@@ -77,7 +87,7 @@ namespace StageBuilder
             for (int i = 0; i < args.Length; i++)
             {
                 string key = args[i].StartsWith("--") ? args[i].Substring(2) : "";
-                if (key == "flat") options[key] = "";
+                if (Flags.Contains(key)) options[key] = "";
                 else if (!Keys.Contains(key)) throw new RouteException($"no conozco la opción «{args[i]}»");
                 else if (++i == args.Length) throw new RouteException($"falta el valor de --{key}");
                 else options[key] = args[i];

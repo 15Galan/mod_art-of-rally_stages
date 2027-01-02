@@ -16,10 +16,12 @@ namespace StageBuilder
         public float Radius, Height;
         /// <summary>Choque: un cilindro vertical de punta redonda. Radio 0: se atraviesa.</summary>
         public float SolidRadius, SolidHeight;
+        /// <summary>Otro choque posible: una caja, que también baja otro tanto bajo el suelo.</summary>
+        public Vector3? SolidBox;
     }
 
     /// <summary>Una pieza en su sitio.</summary>
-    internal readonly record struct Placement(Piece Piece, Vector3 Position, float Heading, float Scale, bool Solid);
+    internal readonly record struct Placement(Piece Piece, Vector3 Position, float Heading, float Scale, bool Solid, float Pitch = 0f);
 
     /// <summary>Colores del decorado: una imagen de cuadros lisos, y cada cara de una malla usa uno.</summary>
     internal sealed class Swatches
@@ -87,6 +89,40 @@ namespace StageBuilder
                 if (top > 0f) Face(high[i], low[j], high[j], color, shade);
                 if (closed) Face(bottom, low[j], low[i], shade, shade);
             }
+            return this;
+        }
+
+        public Shape Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 outward, int color)
+        {
+            bool right = Vector3.Dot(Vector3.Cross(b - a, c - a), outward) > 0f;
+            Face(a, right ? b : c, right ? c : b, color, color);
+            if (c != d) Face(a, right ? c : d, right ? d : c, color, color);
+            return this;
+        }
+
+        /// <summary>Caja, con otro color en dos de sus lados.</summary>
+        public Shape Box(Vector3 center, Vector3 size, int color, int shade)
+        {
+            Vector3 x = new Vector3(size.X / 2f, 0f, 0f), y = new Vector3(0f, size.Y / 2f, 0f), z = new Vector3(0f, 0f, size.Z / 2f);
+            void Side(Vector3 out_, Vector3 u, Vector3 v, int paint) =>
+                Quad(center + out_ - u - v, center + out_ + u - v, center + out_ + u + v, center + out_ - u + v, out_, paint);
+            Side(y, x, z, color);
+            Side(z, x, y, color);
+            Side(-z, x, y, color);
+            Side(x, z, y, shade);
+            Side(-x, z, y, shade);
+            return this;
+        }
+
+        /// <summary>Tejado a dos aguas, con la cumbrera a lo largo de X.</summary>
+        public Shape Roof(Vector3 bottom, Vector3 size, int color, int shade, int gable)
+        {
+            float x = size.X / 2f, z = size.Z / 2f;
+            Vector3 P(float a, float b, float c) => bottom + new Vector3(a, b, c);
+            Quad(P(-x, 0f, z), P(x, 0f, z), P(x, size.Y, 0f), P(-x, size.Y, 0f), new Vector3(0f, 1f, 1f), color);
+            Quad(P(-x, 0f, -z), P(x, 0f, -z), P(x, size.Y, 0f), P(-x, size.Y, 0f), new Vector3(0f, 1f, -1f), color);
+            Quad(P(-x, 0f, -z), P(x, 0f, -z), P(x, 0f, z), P(-x, 0f, z), new Vector3(0f, -1f, 0f), shade);
+            foreach (float side in new[] { -x, x }) Quad(P(side, 0f, -z), P(side, 0f, z), P(side, size.Y, 0f), P(side, size.Y, 0f), new Vector3(side, 0f, 0f), gable);
             return this;
         }
 

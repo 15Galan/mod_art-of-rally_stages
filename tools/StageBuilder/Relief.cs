@@ -227,6 +227,18 @@ namespace StageBuilder
             return new Spot(new Vector3(at.X, height, at.Y), MathF.Sqrt(x * x + z * z) / step, distance, Math.Clamp(-side * turn * 40f, 0f, 1f));
         }
 
+        public float GroundAt(Vector2 at)
+        {
+            Nearest(at, out float distance);
+            return distance < roadHalfWidth + VergeWidth ? Height(at) : GridAt(at);
+        }
+
+        public Vector2 NearestRoad(Vector2 at)
+        {
+            Vector3 p = road[Nearest(at, out _)];
+            return new Vector2(p.X, p.Z);
+        }
+
         /// <summary>Altura de la rejilla, con el detalle que tenga en ese bloque.</summary>
         private float GridAt(Vector2 at)
         {

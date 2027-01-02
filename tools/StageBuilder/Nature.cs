@@ -19,13 +19,14 @@ namespace StageBuilder
 
         private readonly Relief relief;
         private readonly Noise noise;
-        private readonly float roadHalfWidth, density;
+        private readonly float roadHalfWidth;
+        private readonly (float Trees, float Bushes, float Rocks) density;
         private readonly Dictionary<string, Piece[]> trees;
         private readonly Piece[] bushes, tufts, rocks, stones;
 
         /// <param name="species">Las que se usan, de <see cref="Trees"/>.</param>
-        /// <param name="density">Cantidad de árboles: 1 es lo normal; 0, ninguno.</param>
-        public Nature(Relief relief, Swatches colors, float roadHalfWidth, string seed, string[] species, float density, bool snow)
+        /// <param name="density">Cantidad de árboles, de matorral y de rocas: 1 es lo normal; 0, nada.</param>
+        public Nature(Relief relief, Swatches colors, float roadHalfWidth, string seed, string[] species, (float Trees, float Bushes, float Rocks) density, bool snow)
         {
             this.relief = relief;
             this.roadHalfWidth = roadHalfWidth;
@@ -110,10 +111,11 @@ namespace StageBuilder
         private static string Mix(string hex, int with, float amount) => string.Concat(Enumerable.Range(0, 3)
             .Select(i => ((int)MathF.Round(Convert.ToInt32(hex.Substring(2 * i, 2), 16) * (1f - amount) + with * amount)).ToString("X2")));
 
-        public List<Placement> Scatter()
+        /// <param name="built">Lo que ya está colocado: nada lo atraviesa.</param>
+        public List<Placement> Scatter(List<Placement> built)
         {
             var all = new List<Placement>();
-            if (trees.Count > 0 && density > 0f)
+            if (trees.Count > 0 && density.Trees > 0f)
             {
                 all.AddRange(Grid(7f, NearForest, 0, Tree));
                 // De lejos basta con menos árboles, más grandes.
@@ -121,7 +123,7 @@ namespace StageBuilder
             }
             all.AddRange(Grid(5f, Undergrowth, 2, Undergrowths));
             all.AddRange(Grid(6f, NearForest, 3, Rock));
-            return all;
+            return all.Where(p => !built.Any(b => Vector3.Distance(b.Position, p.Position) < b.Piece.Radius * b.Scale + p.Piece.Radius * p.Scale)).ToList();
         }
 
         /// <summary>Un sitio posible por celda, al azar dentro de ella.</summary>
@@ -146,7 +148,7 @@ namespace StageBuilder
             if (spot.Slope > 0.6f || spot.Distance < roadHalfWidth + TreeGap + spot.Outside * OutsideGap) return null;
             // Bosquetes y claros; en los claros queda algún árbol suelto.
             float wood = Math.Clamp(0.35f + 2.2f * noise.At(p.X / 130f, p.Z / 130f, 100), 0.05f, 0.85f) * (1f - spot.Slope);
-            if (random(2) > wood * density) return null;
+            if (random(2) > wood * density.Trees) return null;
             // Cada bosquete, sobre todo de una especie; los cipreses, más escasos.
             Piece[] kind = trees.OrderByDescending(t => noise.At(p.X / 170f, p.Z / 170f, 110 + Array.IndexOf(Trees, t.Key))
                 + 0.35f * random(8 + Array.IndexOf(Trees, t.Key)) - (t.Key == "cypress" ? 0.3f : 0f)).First().Value;
@@ -155,7 +157,7 @@ namespace StageBuilder
 
         private Placement? Undergrowths(Spot spot, Func<int, float> random)
         {
-            float fromRoad = spot.Distance - roadHalfWidth, chance = random(2);
+            float fromRoad = spot.Distance - roadHalfWidth, chance = random(2) / density.Bushes;
             if (spot.Slope > 0.7f) return null;
             if (chance < 0.10f) return fromRoad > 2.5f ? Place(bushes, spot, random, 0.7f + 0.6f * random(6)) : null;
             return chance < 0.5f && fromRoad > 0.9f ? Place(tufts, spot, random, 0.7f + 0.7f * random(6)) : null;
@@ -163,7 +165,7 @@ namespace StageBuilder
 
         private Placement? Rock(Spot spot, Func<int, float> random)
         {
-            float fromRoad = spot.Distance - roadHalfWidth, chance = random(2);
+            float fromRoad = spot.Distance - roadHalfWidth, chance = random(2) / density.Rocks;
             float steep = Math.Clamp((spot.Slope - 0.3f) / 0.4f, 0f, 1f);
             if (chance < 0.006f + 0.07f * steep) return fromRoad > 3.5f ? Place(rocks, spot, random, 0.6f + 0.9f * random(6) * random(7)) : null;
             return chance < 0.03f + 0.25f * steep && fromRoad > 1.2f && spot.Distance < 70f ? Place(stones, spot, random, 0.6f + random(6)) : null;

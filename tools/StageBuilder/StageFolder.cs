@@ -24,9 +24,9 @@ namespace StageBuilder
     internal static class StageFolder
     {
         private const string SheetName = "stage.json";
-        /// <summary>Hasta dónde se ve el decorado, y el número de las cápsulas en el cargador del juego.</summary>
+        /// <summary>Hasta dónde se ve el decorado, y los números de las cajas y las cápsulas en el cargador del juego.</summary>
         private const float FarUntil = 700f;
-        private const int Capsule = 3;
+        private const int Box = 1, Capsule = 3;
 
         public static readonly JsonSerializerOptions Json = new JsonSerializerOptions
         {
@@ -119,18 +119,21 @@ namespace StageBuilder
             return stage.Scenery.SelectMany(p => looks[p.Piece].Select((look, i) =>
             {
                 Vector3 center = p.Position + new Vector3(0f, p.Piece.Height * p.Scale / 2f, 0f);
+                var turn = System.Numerics.Quaternion.CreateFromYawPitchRoll(p.Heading, p.Pitch, 0f);
                 float solid = p.Piece.SolidRadius * p.Scale, tall = MathF.Max(p.Piece.SolidHeight * p.Scale, 2f * solid), wide = 2f * p.Piece.Radius * p.Scale;
                 return new SerializationHelper.GameFullObjectSerializable
                 {
                     mesh = new SerializationHelper.GameMeshSerializable
                     {
                         _mesh = look.Mesh, _materialData = paint,
-                        _meshTransform = new SerializationHelper.LTransform(Convert(p.Position), Convert(System.Numerics.Quaternion.CreateFromYawPitchRoll(p.Heading, 0f, 0f)), new UVector3(p.Scale, p.Scale, p.Scale))
+                        _meshTransform = new SerializationHelper.LTransform(Convert(p.Position), Convert(turn), new UVector3(p.Scale, p.Scale, p.Scale))
                     },
                     lodInfo = look.Lod, boundCenter = Convert(center), boundSize = new UVector3(wide, p.Piece.Height * p.Scale, wide),
                     colliders = !p.Solid || i > 0 ? null : new[]
                     {
-                        new SerializationHelper.GameColliderSerializable
+                        p.Piece.SolidBox is Vector3 box
+                        ? new SerializationHelper.GameColliderSerializable { type = Box, transform = Convert(new Pose(p.Position, turn)), offset = new UVector3(0f, 0f, 0f), scale = Convert(box * new Vector3(1f, 2f, 1f) * p.Scale) }
+                        : new SerializationHelper.GameColliderSerializable
                         {
                             // Con dirección 1 es vertical.
                             type = Capsule, direction = 1, radius = solid, height = tall,
