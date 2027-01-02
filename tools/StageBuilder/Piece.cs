@@ -18,6 +18,8 @@ namespace StageBuilder
         public float SolidRadius, SolidHeight;
         /// <summary>Otro choque posible: una caja, que también baja otro tanto bajo el suelo.</summary>
         public Vector3? SolidBox;
+        /// <summary>Pieza suelta: sale despedida si la golpea el coche. Son las cajas con las que choca, desde su base.</summary>
+        public (Vector3 Center, Vector3 Size)[] Loose;
     }
 
     /// <summary>Una pieza en su sitio.</summary>

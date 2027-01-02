@@ -14,6 +14,9 @@ namespace StageBuilder
         private const float Drop = 2.2f, DropAt = 9f;
         private const float RailGap = 0.7f, RailLength = 4f, WarnBefore = 55f;
 
+        /// <summary>El poste de las señales, sin tocar el suelo para que no las empuje.</summary>
+        private static readonly (Vector3, Vector3) Post = (new Vector3(0f, 0.6f, 0f), new Vector3(0.1f, 0.9f, 0.1f));
+
         private readonly record struct Curve(int From, int To, float Side);
 
         private readonly Relief relief;
@@ -39,8 +42,10 @@ namespace StageBuilder
                 Near = new Shape("rail").Box(new Vector3(0f, 0.62f, 0f), new Vector3(0.1f, 0.32f, RailLength), metal, metalDark)
                     .Box(new Vector3(0f, 0.1f, 0f), new Vector3(0.14f, 1f, 0.14f), metalDark, metalDark).Mesh
             };
-            chevron = new Piece { Name = "chevron", NearUntil = 320f, Radius = 0.75f, Height = 1.9f, Near = Chevron(metalDark, blue, white) };
-            warning = new Piece { Name = "warning", NearUntil = 320f, Radius = 0.6f, Height = 2.6f, Near = Warning(metalDark, white, red, black) };
+            chevron = new Piece { Name = "chevron", NearUntil = 320f, Radius = 0.75f, Height = 1.9f, Near = Chevron(metalDark, blue, white),
+                Loose = new[] { Post, (new Vector3(0f, 1.35f, 0f), new Vector3(1.3f, 1f, 0.1f)) } };
+            warning = new Piece { Name = "warning", NearUntil = 320f, Radius = 0.6f, Height = 2.6f, Near = Warning(metalDark, white, red, black),
+                Loose = new[] { Post, (new Vector3(0f, 2f, 0f), new Vector3(0.9f, 0.8f, 0.1f)) } };
 
             int wall = colors.Add("F3EEE2"), wallDark = colors.Add("D8CFBE"), ochre = colors.Add("E6D3A8"), ochreDark = colors.Add("C7B286"),
                 tiles = colors.Add("B9653F"), tilesDark = colors.Add("94502F"), wood = colors.Add("6A4A33"), glass = colors.Add("4B5C66");
