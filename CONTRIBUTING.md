@@ -148,7 +148,8 @@ Sin argumentos explica todas las opciones: nombre, firme, ancho, usar solo un tr
   - casas en los sitios llanos, señales en las curvas cerradas y quitamiedos en las que, además, tienen
     caída por fuera. Se quitan con `--no-houses`, `--no-signs` y `--no-rails`.
 
-  Los troncos, las rocas grandes, las casas y los quitamiedos son sólidos; lo demás se atraviesa.
+  Los troncos, las rocas grandes, las casas y los quitamiedos son sólidos. Las señales salen despedidas, como
+  los banderines del juego, y vuelven a su sitio al reiniciar. Lo demás se atraviesa.
 - Las opciones del trazado, del terreno y del decorado no se guardan en la ficha: hay que repetirlas al regenerar.
 - Si la carpeta ya tiene ficha, conserva lo que no se indique en la orden, también el ambiente y la
   imagen.
