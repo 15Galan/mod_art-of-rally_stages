@@ -19,11 +19,14 @@ namespace StageBuilder
   --width <metros>       ancho de la carretera (por defecto, 11.5)
   --from <km>, --to <km> usa solo ese trozo del GPX
   --height <factor>      multiplica las alturas (1 = las reales)
-  --flat                 no usa alturas: carretera llana";
+  --flat                 no usa alturas: carretera llana
+  --relief <factor>      lo abrupto que es el terreno (1, lo normal; 0, sin lomas; hasta 3)
+  --grass, --earth, --rock <color>
+                         colores del terreno, de llano a escarpado, como #7F944D";
 
         private static readonly string[] Surfaces = { "gravel", "dirt", "snow", "tarmac_dry", "tarmac_wet" };
         private static readonly string[] SheetKeys = { "name", "description", "author", "surface" };
-        private static readonly string[] Keys = SheetKeys.Concat(new[] { "width", "from", "to", "height" }).ToArray();
+        private static readonly string[] Keys = SheetKeys.Concat(new[] { "width", "from", "to", "height", "relief", "grass", "earth", "rock" }).ToArray();
 
         public static Stage Create(string file, string folder, string[] args, List<string> notes)
         {
@@ -42,20 +45,41 @@ namespace StageBuilder
             Centerline line = RouteShaper.Shape(gpx, Number(options, "from", 0f, 0f, 10000f), Number(options, "to", 10000f, 0f, 10000f),
                 flat ? 0f : Number(options, "height", 1f, 0f, 5f), notes);
             if (line.Length < 500f) throw new RouteException($"el recorrido mide {line.Length:F0} m; hacen falta al menos 500");
+            string name = Value("name", string.IsNullOrEmpty(gpx.Name) ? Path.GetFileNameWithoutExtension(file) : gpx.Name);
 
+            var relief = new Relief(line, half, Number(options, "relief", 1f, 0f, 3f), name);
+            line.Heights(s => line.Points[line.IndexAt(s)].Y + relief.Lift);
+            bool snow = surface == "snow";
             var stage = new Stage
             {
-                Name = Value("name", string.IsNullOrEmpty(gpx.Name) ? Path.GetFileNameWithoutExtension(file) : gpx.Name),
+                Name = name,
                 Description = Value("description", ""), Author = Value("author", ""), Surface = surface, Line = line,
                 Road = new MeshData().Strip(line, (-half, 0f, false), (0f, 0.05f, false), (half, 0f, false)),
-                Relief = new Relief(line, half), BranchGap = 2f * half + 8f
+                Relief = relief, BranchGap = 2f * half + 8f,
+                Ground = new GroundTexture(Color(options, "grass", snow ? "#E4EBF2" : "#7F944D"), Color(options, "earth", snow ? "#C9D3DE" : "#A08A5C"), Color(options, "rock", snow ? "#8C929C" : "#8F877A"))
             };
-            // Los arcenes se hunden bajo el terreno, y tapan el hueco cuando dos ramas quedan a distinta altura.
-            var shoulders = new MeshData()
-                .Strip(line, (-half - 4f, -4f, false), (-half - 2.5f, -0.6f, false), (-half + 0.2f, -0.05f, false))
-                .Strip(line, (half - 0.2f, -0.05f, false), (half + 2.5f, -0.6f, false), (half + 4f, -4f, false));
-            stage.Terrains.Add((shoulders, new Vector3(0.42f, 0.52f, 0.25f)));
-            stage.Terrains.Add((stage.Relief.ToMesh(), new Vector3(0.50f, 0.58f, 0.30f)));
+            // Los arcenes acaban justo sobre el terreno, para que no se note la unión. Por debajo sigue una
+            // falda aparte (con ella en la misma banda, la luz del borde cambiaría), que tapa los huecos.
+            // Miden 5 m, o menos si se plegarían por dentro de las curvas más cerradas.
+            float outer = MathF.Min(half + 5f, RouteShaper.MinRadius - 1.7f);
+            var shoulders = new MeshData();
+            foreach (float side in new[] { -1f, 1f })
+            {
+                (float, float, bool)[] Across(params (float, float, bool)[] profile) => side > 0f ? profile : profile.Reverse().ToArray();
+                int first = shoulders.Vertices.Count;
+                float edge = side * outer;
+                shoulders.Strip(line, Across((side * (half - 0.2f), -0.05f, false), (edge, 0f, false)));
+                for (int i = first + (side > 0f ? 1 : 0); i < shoulders.Vertices.Count; i += 2)
+                {
+                    Vector3 v = shoulders.Vertices[i];
+                    shoulders.Vertices[i] = new Vector3(v.X, relief.HeightAt(v.X, v.Z) + 0.03f, v.Z);
+                }
+                shoulders.Strip(line, Across((edge, -0.45f, false), (side * (outer + 1f), -4f, false)));
+            }
+            shoulders.Uvs.Clear();
+            shoulders.Uvs.AddRange(shoulders.Vertices.Select(_ => GroundTexture.At(0f, 0f, 0f)));
+            stage.Terrains.Add((shoulders, null));
+            stage.Terrains.Add((stage.Relief.ToMesh(), null));
             return stage;
         }
 
@@ -71,6 +95,14 @@ namespace StageBuilder
                 else options[key] = args[i];
             }
             return options;
+        }
+
+        private static Vector3 Color(Dictionary<string, string> options, string key, string fallback)
+        {
+            string text = (options.TryGetValue(key, out string value) ? value : fallback).TrimStart('#');
+            if (text.Length == 6 && int.TryParse(text, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int rgb))
+                return new Vector3(rgb >> 16, rgb >> 8 & 255, rgb & 255) / 255f;
+            throw new RouteException($"--{key} tiene que ser un color como #7F944D");
         }
 
         private static float Number(Dictionary<string, string> options, string key, float fallback, float min, float max)
