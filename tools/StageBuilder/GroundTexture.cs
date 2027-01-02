@@ -10,7 +10,7 @@ namespace StageBuilder
 {
     /// <summary>
     /// Paleta del terreno, en una imagen pequeña: de izquierda a derecha, de llano a escarpado (hierba,
-    /// tierra y roca); de abajo arriba, del borde de la carretera al campo. El juego funde los colores
+    /// tierra y roca); de abajo arriba, de las manchas oscuras a las claras. El juego funde los colores
     /// entre los vértices.
     /// </summary>
     internal sealed class GroundTexture
@@ -19,8 +19,6 @@ namespace StageBuilder
         private const int Size = 64;
         /// <summary>Pendientes en las que acaba la hierba, y empieza y acaba la mezcla de tierra y roca.</summary>
         private const float GrassEnd = 0.3f, EarthAt = 0.55f, RockAt = 0.85f, Steepest = 1f;
-        /// <summary>Parte baja de la imagen, para el borde de la calzada.</summary>
-        private const float Verge = 0.25f;
 
         private readonly Vector3 grass, earth, rock;
 
@@ -31,12 +29,9 @@ namespace StageBuilder
             this.rock = rock;
         }
 
-        /// <summary>Coordenadas de un punto según su pendiente, sus manchas (de -1 a 1) y los metros hasta la calzada.</summary>
-        public static Vector2 At(float slope, float patches, float fromRoad)
-        {
-            float field = Math.Clamp(0.5f + patches * 0.8f, 0f, 1f), near = Math.Clamp(fromRoad / 2f, 0f, 1f);
-            return new Vector2(Edge(slope + patches * 0.12f), Edge(near * (Verge + (1f - Verge) * field)));
-        }
+        /// <summary>Coordenadas de un punto según su pendiente y sus manchas (de -1 a 1).</summary>
+        public static Vector2 At(float slope, float patches) =>
+            new Vector2(Edge(slope + patches * 0.12f), Edge(0.5f + patches * 0.8f));
 
         /// <summary>El centro del primer o del último píxel, como mucho.</summary>
         private static float Edge(float value) => Math.Clamp(value, 0.5f / Size, 1f - 0.5f / Size);
@@ -47,9 +42,7 @@ namespace StageBuilder
             Vector3 color = slope < EarthAt
                 ? Vector3.Lerp(grass, earth, Smooth((slope - GrassEnd) / (EarthAt - GrassEnd)))
                 : Vector3.Lerp(earth, rock, Smooth((slope - EarthAt) / (RockAt - EarthAt)));
-            // Las manchas del campo: más oscuras o más claras.
-            color *= 0.88f + 0.24f * Math.Clamp((v - Verge) / (1f - Verge), 0f, 1f);
-            return Vector3.Lerp(Vector3.Lerp(grass, earth, 0.3f), color, Smooth(v / Verge));
+            return color * (0.88f + 0.24f * v);
         }
 
         private static float Smooth(float t)

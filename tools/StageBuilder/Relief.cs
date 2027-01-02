@@ -17,16 +17,20 @@ namespace StageBuilder
         /// <summary>Lejos de la carretera, las celdas se juntan en bloques de tantas por lado.</summary>
         private const int Block = 4;
         private const float Detailed = 90f, Margin = 600f;
-        /// <summary>Cuánto queda el terreno por debajo de la calzada, y lo que suben y bajan sus taludes por metro.</summary>
-        private const float UnderRoad = 0.4f, Cutting = 1f, Embankment = 0.7f;
+        /// <summary>Lo que suben y bajan los taludes por metro.</summary>
+        private const float Cutting = 1f, Embankment = 0.7f;
+        /// <summary>La rejilla es demasiado basta para llegar a la calzada sin taparla: cerca, se hunde esto y la cubre la orilla.</summary>
+        private const float Sunk = 0.4f, VergeWidth = 9f;
+        private const int VergeColumns = 9;
         /// <summary>Metros en los que los taludes toman su pendiente, y en los que se funden con las lomas.</summary>
-        private const float BankFoot = 3f, BankTop = 5f;
+        private const float BankFoot = 8f, BankTop = 5f;
         private const float Lowest = 5f;
 
+        private readonly Centerline line;
         private readonly List<Vector3> road;
         private readonly Noise noise;
         private readonly float steepness, roadHalfWidth;
-        /// <summary>Distancia al eje hasta la que el terreno va pegado a la carretera.</summary>
+        /// <summary>Distancia al eje hasta la que el terreno va a la altura de la carretera.</summary>
         private readonly float flat;
         private readonly float[] roadHills;
         private readonly Vector2 origin;
@@ -45,9 +49,11 @@ namespace StageBuilder
             road = line.Points;
             noise = new Noise(seed);
             this.steepness = steepness;
+            this.line = line;
             this.roadHalfWidth = roadHalfWidth;
+            flat = roadHalfWidth + 1f;
             // Las celdas que toca la calzada tienen sus cuatro esquinas dentro de esta distancia.
-            flat = roadHalfWidth + Cell * 1.5f;
+            float sunk = roadHalfWidth + Cell * 1.45f;
             roadHills = road.Select(p => Hills(new Vector2(p.X, p.Z))).ToArray();
 
             const float size = Cell * Block;
@@ -71,7 +77,9 @@ namespace StageBuilder
                     int around = BlocksAround(column, row, out _);
                     if (around == 0 || around == 1 && (column % Block != 0 || row % Block != 0)) continue;
                     used[row * columns + column] = true;
-                    heights[row * columns + column] = Height(line, origin + new Vector2(column, row) * Cell);
+                    Vector2 at = origin + new Vector2(column, row) * Cell;
+                    Nearest(at, out float distance);
+                    heights[row * columns + column] = Height(at) - (distance < sunk ? Sunk : 0f);
                 }
             });
             CloseSeams();
@@ -115,10 +123,11 @@ namespace StageBuilder
             }
         }
 
-        private float Height(Centerline line, Vector2 at)
+        /// <summary>Altura del terreno, antes de llevarlo a la rejilla. Sigue a la carretera si sube entera.</summary>
+        private float Height(Vector2 at)
         {
             int nearest = Nearest(at, out float distance);
-            float beside = HeightBeside(line, nearest, at) - UnderRoad, bank = Bank(distance);
+            float beside = HeightBeside(line, nearest, at), bank = Bank(distance);
             float low = beside - bank * Embankment, high = beside + bank * Cutting;
             // Las demás ramas de una horquilla también tienen sus taludes. No tapar ninguna es lo primero.
             int sameBranch = (int)(4f * flat / Centerline.Step);
@@ -126,19 +135,21 @@ namespace StageBuilder
             for (int i = 0; i < road.Count; i++)
             {
                 float x = road[i].X - at.X, z = road[i].Z - at.Y, squared = x * x + z * z;
-                if (i % 5 == 0)
+                if (i % 3 == 0)
                 {
-                    float near = squared + 900f, weight = 1f / (near * near);
+                    float near = squared + 150f, weight = 1f / (near * near);
                     sum += (road[i].Y - roadHills[i]) * weight;
                     weights += weight;
                 }
                 if (distance > Detailed * 2f || Math.Abs(i - nearest) <= sameBranch) continue;
                 bank = Bank(MathF.Sqrt(squared));
-                low = MathF.Max(low, road[i].Y - UnderRoad - bank * Embankment);
-                high = MathF.Min(high, road[i].Y - UnderRoad + bank * Cutting);
+                low = MathF.Max(low, road[i].Y - bank * Embankment);
+                high = MathF.Min(high, road[i].Y + bank * Cutting);
             }
             float natural = Hills(at, distance) + sum / weights + Mountains(at, distance);
-            float soft = -SoftMax(-SoftMax(natural, low), -high);
+            // Junto a la calzada apenas hay talud que fundir: con más, el suelo se ondularía.
+            float blend = MathF.Min(Bank(distance) * Embankment, BankTop);
+            float soft = -SoftMax(-SoftMax(natural, low, blend), -high, blend);
             return MathF.Min(MathF.Max(soft, low), high);
         }
 
@@ -150,10 +161,10 @@ namespace StageBuilder
         }
 
         /// <summary>El mayor de los dos, sin arista donde se cruzan.</summary>
-        private static float SoftMax(float a, float b)
+        private static float SoftMax(float a, float b, float blend)
         {
-            float near = MathF.Max(BankTop - MathF.Abs(a - b), 0f);
-            return MathF.Max(a, b) + near * near / (4f * BankTop);
+            float near = MathF.Max(blend - MathF.Abs(a - b), 0f);
+            return blend > 0f ? MathF.Max(a, b) + near * near / (4f * blend) : MathF.Max(a, b);
         }
 
         /// <summary>Las ondas más pequeñas desaparecen antes de que el terreno pierda detalle.</summary>
@@ -203,15 +214,90 @@ namespace StageBuilder
                 : heights[a + columns + 1] + (heights[a + columns] - heights[a + columns + 1]) * (1f - u) + (heights[a + 1] - heights[a + columns + 1]) * (1f - v);
         }
 
-        public Vector3 NormalAt(float x, float z) => Vector3.Normalize(new Vector3(
-            HeightAt(x - Cell, z) - HeightAt(x + Cell, z), 2f * Cell, HeightAt(x, z - Cell) - HeightAt(x, z + Cell)));
+        private Vector3 Normal(Vector2 at)
+        {
+            const float step = 1.5f;
+            Vector2 x = new Vector2(step, 0f), z = new Vector2(0f, step);
+            return Vector3.Normalize(new Vector3(Height(at - x) - Height(at + x), 2f * step, Height(at - z) - Height(at + z)));
+        }
 
-        /// <summary>Coordenadas de <see cref="GroundTexture"/> de un punto del suelo, a cierta distancia del eje.</summary>
-        public Vector2 TextureAt(Vector3 p, Vector3 normal, float distance)
+        /// <summary>Coordenadas de <see cref="GroundTexture"/> de un punto del suelo.</summary>
+        private Vector2 TextureAt(Vector3 p, Vector3 normal)
         {
             float patches = noise.At(p.X / 70f, p.Z / 70f, 5) + 0.5f * noise.At(p.X / 22f, p.Z / 22f, 6);
             float slope = MathF.Sqrt(MathF.Max(1f - normal.Y * normal.Y, 0f)) / normal.Y;
-            return GroundTexture.At(slope, patches, distance - roadHalfWidth);
+            return GroundTexture.At(slope, patches);
+        }
+
+        /// <summary>
+        /// La orilla: una banda a cada lado, con más detalle que la rejilla, que sale del borde de la calzada a
+        /// su misma altura y acaba metiéndose bajo la rejilla.
+        /// </summary>
+        public MeshData ToVerges()
+        {
+            var verges = new MeshData();
+            var light = new List<Vector3>();
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float[] widths = VergeWidths(side);
+                var points = new Vector3[road.Count * VergeColumns];
+                var normals = new Vector3[points.Length];
+                var uvs = new Vector2[points.Length];
+                Parallel.For(0, points.Length, i =>
+                {
+                    int row = i / VergeColumns, column = i % VergeColumns;
+                    // Empieza un poco por dentro de la calzada y por debajo, para que no quede una rendija.
+                    float offset = column == 0 ? roadHalfWidth - 1f : roadHalfWidth + 0.2f + (widths[row] - roadHalfWidth - 0.2f) * (column - 1) / (VergeColumns - 2);
+                    Vector3 p = road[row] + Centerline.Right(line.Headings[row]) * (side * offset);
+                    var at = new Vector2(p.X, p.Z);
+                    float grid = HeightAt(p.X, p.Z);
+                    p.Y = column == 0 ? p.Y - 0.02f : column == VergeColumns - 1 ? grid - 0.03f : column == 1 ? Height(at) : MathF.Max(Height(at), grid + 0.1f);
+                    points[i] = p;
+                    normals[i] = Normal(at);
+                    uvs[i] = TextureAt(p, normals[i]);
+                });
+                light.AddRange(normals);
+                Weave(verges, points, uvs, VergeColumns, side);
+            }
+            verges.Light = light.ToArray();
+            return verges;
+        }
+
+        /// <summary>Hasta dónde llega la orilla en cada punto: menos donde se plegaría, en las curvas cerradas, o pisaría otra rama.</summary>
+        private float[] VergeWidths(float side)
+        {
+            float most = roadHalfWidth + VergeWidth, least = roadHalfWidth + 1f;
+            var widths = new float[road.Count];
+            Parallel.For(0, widths.Length, row =>
+            {
+                Vector3 right = Centerline.Right(line.Headings[row]) * side;
+                float width = least;
+                for (; width < most; width += 0.5f)
+                {
+                    Vector3 p = road[row] + right * (width + 2f);
+                    Nearest(new Vector2(p.X, p.Z), out float distance);
+                    if (distance < width + 1.8f) break;
+                }
+                widths[row] = width;
+            });
+            // Se estrecha y se ensancha poco a poco.
+            for (int i = 1; i < widths.Length; i++) widths[i] = MathF.Min(widths[i], widths[i - 1] + 0.3f);
+            for (int i = widths.Length - 2; i >= 0; i--) widths[i] = MathF.Min(widths[i], widths[i + 1] + 0.3f);
+            return widths;
+        }
+
+        /// <summary>Une las filas de una banda; las columnas van de la calzada hacia fuera.</summary>
+        private static void Weave(MeshData mesh, Vector3[] points, Vector2[] uvs, int width, float side)
+        {
+            int first = mesh.Vertices.Count;
+            mesh.Vertices.AddRange(points);
+            mesh.Uvs.AddRange(uvs);
+            for (int i = 0; i < points.Length - width; i++)
+            {
+                if (i % width == width - 1) continue;
+                int a = first + i, b = a + width;
+                mesh.Triangles.AddRange(side > 0f ? new[] { a, b, a + 1, a + 1, b, b + 1 } : new[] { a, a + 1, b, a + 1, b + 1, b });
+            }
         }
 
         /// <summary>La malla, con las coordenadas de textura de <see cref="GroundTexture"/>.</summary>
@@ -246,8 +332,11 @@ namespace StageBuilder
             {
                 Vector3 p = mesh.Vertices[i];
                 Nearest(new Vector2(p.X, p.Z), out float distance);
-                uvs[i] = TextureAt(p, normals[i], distance);
+                // Cerca, la luz de la rejilla es la de la orilla, para que no se note dónde se juntan.
+                if (distance < Detailed) normals[i] = Normal(new Vector2(p.X, p.Z));
+                uvs[i] = TextureAt(p, normals[i]);
             });
+            mesh.Light = normals;
             mesh.Uvs.AddRange(uvs);
             return mesh;
         }
