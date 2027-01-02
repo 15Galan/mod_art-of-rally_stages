@@ -59,9 +59,13 @@ namespace StageBuilder
             return Vector3.Cross(b - a, c - a);
         }
 
+        /// <summary>Normales que se usan en lugar de las de sus caras, si las hay.</summary>
+        public Vector3[] Light;
+
         /// <summary>Normal de cada vértice: la media de sus caras, según su tamaño.</summary>
         public Vector3[] Normals()
         {
+            if (Light != null) return Light;
             var normals = new Vector3[Vertices.Count];
             for (int t = 0; t < Triangles.Count; t += 3)
             {

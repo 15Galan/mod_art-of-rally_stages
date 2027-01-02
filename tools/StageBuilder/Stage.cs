@@ -22,7 +22,9 @@ namespace StageBuilder
         public object Ambience, AmbienceByWeather;
         public Centerline Line;
         public MeshData Road;
-        public readonly List<(MeshData Mesh, Vector3 Color)> Terrains = new List<(MeshData, Vector3)>();
+        /// <summary>Terrenos, cada uno de un color o, sin él, con los de <see cref="Ground"/>.</summary>
+        public readonly List<(MeshData Mesh, Vector3? Color)> Terrains = new List<(MeshData, Vector3?)>();
+        public GroundTexture Ground;
         /// <summary>Terreno en rejilla, si lo tiene: se comprueba que no tape la carretera.</summary>
         public Relief Relief;
         /// <summary>Lo que se pueden acercar dos partes de la carretera.</summary>

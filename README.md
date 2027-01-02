@@ -60,7 +60,7 @@ dos sentidos, y sus tiempos no se suben a las clasificaciones.
 - `surface`: `gravel`, `dirt`, `snow`, `tarmac_dry` o `tarmac_wet`.
 - `description`, `author` e `image` (un `.png` o `.jpg` de la misma carpeta) son opcionales.
 
-`data.fun` y `MeshBlob.fun` son el tramo, en el formato del juego.
+`data.fun` y `MeshBlob.fun` son el tramo, en el formato del juego; puede llevar también texturas `.png`.
 
 ### El ambiente: `ambience`
 

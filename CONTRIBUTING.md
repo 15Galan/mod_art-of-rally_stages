@@ -123,7 +123,8 @@ Registros:
 ## Crear los ficheros de un tramo
 
 `tools/StageBuilder` convierte un GPX en la carpeta de un tramo, con las clases del propio juego: la
-ficha (`stage.json`), los datos (`data.fun`) y las mallas (`MeshBlob.fun`).
+ficha (`stage.json`), los datos (`data.fun`), las mallas (`MeshBlob.fun`) y los colores del terreno
+(`ground.png`).
 
 ```sh
 nix develop path:. -c dotnet run --project tools/StageBuilder -- \
@@ -137,6 +138,11 @@ Sin argumentos explica todas las opciones: nombre, firme, ancho, usar solo un tr
 - Si algo no tiene arreglo, explica qué y no escribe nada. No admite carreteras que se crucen consigo
   mismas, ni siquiera con un puente.
 - El GPX tiene que traer alturas; si no, `--flat` hace la carretera llana.
+- El terreno es inventado: lomas que pasan por la altura de la carretera, con desmontes y terraplenes
+  donde no coinciden, y montañas a lo lejos. Depende del nombre del tramo: con el mismo, sale igual.
+  `--relief` lo hace más o menos abrupto, y `--grass`, `--earth` y `--rock` cambian sus colores, de
+  llano a escarpado. Con firme `snow` son blancos si no se indican.
+- Las opciones del trazado y del terreno no se guardan en la ficha: hay que repetirlas al regenerar.
 - Si la carpeta ya tiene ficha, conserva lo que no se indique en la orden, también el ambiente y la
   imagen.
 

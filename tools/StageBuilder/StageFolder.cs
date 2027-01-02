@@ -17,7 +17,7 @@ namespace StageBuilder
 {
     /// <summary>
     /// Escribe la carpeta de un tramo: la ficha (stage.json), los datos (data.fun) y las mallas
-    /// (MeshBlob.fun). Estos dos, con las clases y el formato del cargador del juego.
+    /// (MeshBlob.fun), estos dos con las clases y el formato del cargador del juego, y la textura del terreno.
     /// </summary>
     internal static class StageFolder
     {
@@ -44,9 +44,12 @@ namespace StageBuilder
             var terrains = stage.Terrains.Select((t, i) => new SerializationHelper.TerrainObjectSerializable
             {
                 _mesh = new SerializationHelper.CustomStageMesh(i + 2), _meshTransform = Identity(),
-                _terrainSurface = (int)Data.TerrainTextureType.COLOR,
+                _terrainSurface = (int)(t.Color.HasValue ? Data.TerrainTextureType.COLOR : Data.TerrainTextureType.CUSTOM),
                 _terrainSurfacePhysics = (int)Data.PHYSICS_SURFACE_Terrain.GRASS,
-                _materialData = new SerializationHelper.MaterialObjectSerializable { _color = new UColor(t.Color.X, t.Color.Y, t.Color.Z, 1f) }
+                _materialData = t.Color is System.Numerics.Vector3 color
+                    ? new SerializationHelper.MaterialObjectSerializable { _color = new UColor(color.X, color.Y, color.Z, 1f) }
+                    // Sin color: con él, el juego quita la textura.
+                    : new SerializationHelper.MaterialObjectSerializable { _textureName = GroundTexture.Name, _useCustomTexture = true, wrapMode = 1, wrapModeU = 1, wrapModeV = 1 }
             }).ToArray();
 
             var all = meshes.SelectMany(m => m.Vertices).ToArray();
@@ -79,6 +82,7 @@ namespace StageBuilder
 
             Save(Path.Combine(folder, "data.fun"), data);
             Save(Path.Combine(folder, "MeshBlob.fun"), blob);
+            if (stage.Ground != null) File.WriteAllBytes(Path.Combine(folder, GroundTexture.Name + ".png"), stage.Ground.ToPng());
             var sheet = (JsonObject)JsonSerializer.SerializeToNode(new
             {
                 name = stage.Name, description = stage.Description, author = stage.Author,
