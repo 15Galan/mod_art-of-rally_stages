@@ -6,6 +6,9 @@ using System.Threading.Tasks;
 
 namespace StageBuilder
 {
+    /// <summary>Un punto del suelo: su pendiente, los metros al eje de la carretera y si está en el exterior de una curva (de 0 a 1).</summary>
+    internal readonly record struct Spot(Vector3 Position, float Slope, float Distance, float Outside);
+
     /// <summary>
     /// Terreno inventado alrededor de la carretera. Son lomas de ruido, subidas o bajadas para que pasen
     /// por ella: así, lo normal es que la ladera suba por un lado y caiga por el otro. Donde no coinciden,
@@ -202,16 +205,46 @@ namespace StageBuilder
             return best;
         }
 
-        /// <summary>Altura de la malla en un punto cercano a la carretera: la del triángulo en el que cae.</summary>
-        public float HeightAt(float x, float z)
+        /// <summary>El rectángulo que rodea a la carretera a esa distancia.</summary>
+        public (Vector2 Min, Vector2 Max) Around(float distance) =>
+            (new Vector2(road.Min(p => p.X) - distance, road.Min(p => p.Z) - distance), new Vector2(road.Max(p => p.X) + distance, road.Max(p => p.Z) + distance));
+
+        /// <summary>El suelo en un punto, tal como se ve: la orilla o la rejilla. Null si está más lejos de la carretera de lo pedido.</summary>
+        public Spot? SpotAt(Vector2 at, float until)
         {
-            float u = (x - origin.X) / Cell, v = (z - origin.Y) / Cell;
-            int column = (int)u, row = (int)v, a = row * columns + column;
-            u -= column;
-            v -= row;
+            int nearest = Nearest(at, out float distance);
+            if (distance > until) return null;
+            float Surface(Vector2 p, float away) => away < roadHalfWidth + VergeWidth ? Height(p) : GridAt(p);
+            const float step = 2f;
+            float height = Surface(at, distance);
+            float x = Surface(at + new Vector2(step, 0f), distance) - height, z = Surface(at + new Vector2(0f, step), distance) - height;
+
+            // Cuánto se cierra la curva hacia el otro lado: 1, con 40 m de radio o menos.
+            int before = Math.Max(nearest - 8, 0), after = Math.Min(nearest + 8, road.Count - 1);
+            float turn = MathF.IEEERemainder(line.Headings[after] - line.Headings[before], 2f * MathF.PI) / ((after - before) * Centerline.Step);
+            Vector3 right = Centerline.Right(line.Headings[nearest]);
+            float side = MathF.Sign(right.X * (at.X - road[nearest].X) + right.Z * (at.Y - road[nearest].Z));
+            return new Spot(new Vector3(at.X, height, at.Y), MathF.Sqrt(x * x + z * z) / step, distance, Math.Clamp(-side * turn * 40f, 0f, 1f));
+        }
+
+        /// <summary>Altura de la rejilla, con el detalle que tenga en ese bloque.</summary>
+        private float GridAt(Vector2 at)
+        {
+            float u = (at.X - origin.X) / Cell, v = (at.Y - origin.Y) / Cell;
+            int width = columns / Block, step = blocks[(int)v / Block * width + (int)u / Block] == 2 ? 1 : Block;
+            return HeightAt(at.X, at.Y, step);
+        }
+
+        /// <summary>Altura de la malla en un punto: la del triángulo en el que cae, de tantas celdas de lado.</summary>
+        public float HeightAt(float x, float z, int step = 1)
+        {
+            float u = (x - origin.X) / (Cell * step), v = (z - origin.Y) / (Cell * step);
+            int a = ((int)v * columns + (int)u) * step, b = a + step * columns, c = a + step, d = b + step;
+            u -= (int)u;
+            v -= (int)v;
             return u + v <= 1f
-                ? heights[a] + (heights[a + 1] - heights[a]) * u + (heights[a + columns] - heights[a]) * v
-                : heights[a + columns + 1] + (heights[a + columns] - heights[a + columns + 1]) * (1f - u) + (heights[a + 1] - heights[a + columns + 1]) * (1f - v);
+                ? heights[a] + (heights[c] - heights[a]) * u + (heights[b] - heights[a]) * v
+                : heights[d] + (heights[b] - heights[d]) * (1f - u) + (heights[c] - heights[d]) * (1f - v);
         }
 
         private Vector3 Normal(Vector2 at)

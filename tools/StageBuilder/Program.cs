@@ -47,7 +47,7 @@ namespace StageBuilder
             StageFolder.Write(stage, folder, keepSheet);
             var (meshes, vertices) = StageFolder.Read(folder);
             float climb = stage.Line.Points.Max(p => p.Y) - stage.Line.Points.Min(p => p.Y);
-            Console.WriteLine($"«{stage.Name}»: {stage.Kilometers:F1} km, {climb:F0} m de desnivel, {meshes} mallas, {vertices} vértices, en {folder}");
+            Console.WriteLine($"«{stage.Name}»: {stage.Kilometers:F1} km, {climb:F0} m de desnivel, {stage.Scenery.Count} piezas de decorado, {meshes} mallas, {vertices} vértices, en {folder}");
             return true;
         }
     }

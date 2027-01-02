@@ -29,6 +29,10 @@ namespace StageBuilder
                     problems.Add($"el terreno tapa la carretera en {covered.Length} puntos, el primero en el metro {stage.Road.Vertices.IndexOf(covered[0]) / 3 * Centerline.Step:F0}");
             }
 
+            int inside = stage.Scenery.Count(p => stage.Relief.SpotAt(new Vector2(p.Position.X, p.Position.Z), 20f) is Spot spot
+                && spot.Distance < stage.RoadHalfWidth + p.Piece.Radius * p.Scale);
+            if (inside > 0) problems.Add($"{inside} piezas del decorado invaden la carretera");
+
             Vector3[] waypoints = stage.Waypoints().ToArray();
             float gap = waypoints.Zip(waypoints.Skip(1), Vector3.Distance).Max();
             if (gap > MaxWaypointGap) problems.Add($"puntos de paso a {gap:F1} m: el juego recolocaría el coche entre ellos");

@@ -24,13 +24,21 @@ namespace StageBuilder
             return Lerp(low, high, t) * 1.4f;
         }
 
+        /// <summary>Número al azar entre 0 y 1, siempre el mismo para las mismas coordenadas y capa.</summary>
+        public float Random(int column, int row, int layer) => Hash(column, row, layer) / 4294967296f;
+
         private float Corner(int column, int row, float x, float y, int layer)
+        {
+            float angle = Hash(column, row, layer) * (2f * MathF.PI / uint.MaxValue);
+            return MathF.Cos(angle) * x + MathF.Sin(angle) * y;
+        }
+
+        private uint Hash(int column, int row, int layer)
         {
             uint hash = seed ^ (uint)column * 374761393 ^ (uint)row * 668265263 ^ (uint)layer * 2246822519;
             hash = (hash ^ hash >> 15) * 2246822519;
             hash = (hash ^ hash >> 13) * 3266489917;
-            float angle = (hash ^ hash >> 16) * (2f * MathF.PI / uint.MaxValue);
-            return MathF.Cos(angle) * x + MathF.Sin(angle) * y;
+            return hash ^ hash >> 16;
         }
 
         private static float Fade(float t) => t * t * t * (t * (t * 6f - 15f) + 10f);
