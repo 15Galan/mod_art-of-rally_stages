@@ -58,6 +58,10 @@ antes de fiarte.
     waypoints, salidas, puertas, decorado) y `MeshBlob.fun` (las mallas), con `BinaryFormatter`.
   - Las texturas propias son `.png` de la misma carpeta. En el terreno, solo
     se ven si el material no lleva color (`_color` nulo).
+- **Decorado**: el cargador ignora los `_props` con `propID` distinto de 0 (las piezas del juego). Lo que se
+  repite va en `_vegetationObjects`: agrupa las copias por malla, distancias (`lodInfo`) y material. El
+  material necesita `_color`, y los choques van en posiciones del mundo. Solo se dibuja lo que ve la cámara
+  principal.
 - **Luz**: `SceneryManager.InitWeather` activa un objeto por clima, con su sol, su niebla, su cielo y
   un `PostProcessVolume`. Al cargar un tramo propio se ejecuta dos veces; al reiniciar, ninguna.
   - El modo foto escribe en la saturación, el contraste, la exposición y la temperatura de ese
