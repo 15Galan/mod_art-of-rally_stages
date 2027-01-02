@@ -56,7 +56,8 @@ antes de fiarte.
 - **Carga**: todos usan la escena 60 (`Scenes.CUSTOMSTAGE`).
   - `CustomWorldSerializer.LoadWorldBlob` lee `data.fun` (`CustomStageData`: carretera, terreno,
     waypoints, salidas, puertas, decorado) y `MeshBlob.fun` (las mallas), con `BinaryFormatter`.
-  - Las texturas propias son `.png` de la misma carpeta.
+  - Las texturas propias son `.png` de la misma carpeta. En el terreno, solo
+    se ven si el material no lleva color (`_color` nulo).
 - **Luz**: `SceneryManager.InitWeather` activa un objeto por clima, con su sol, su niebla, su cielo y
   un `PostProcessVolume`. Al cargar un tramo propio se ejecuta dos veces; al reiniciar, ninguna.
   - El modo foto escribe en la saturación, el contraste, la exposición y la temperatura de ese
